@@ -20,6 +20,8 @@ API implementations remain in `backend/api`, with Next.js adapters in `src/app/a
 
 Two further jobs build the AI and worker Docker images and check their executable entry points. CI requires no production credentials. The workflow database password is an isolated test fixture.
 
+Unit-test startup disables live Redis access so controlled cache checks cannot leave a network connection open or modify a shared service. The later integration smoke step still uses the real CI PostgreSQL and Redis containers.
+
 Vercel's Git integration deploys the imported project. Default Vercel Git deployments and GitHub checks run separately: a green Actions run does not configure a Vercel project or enforce a deployment gate. Configure required repository/deployment checks if that release policy is needed.
 
 ## 1. Railway Python engine
