@@ -1,0 +1,344 @@
+.about-story {
+  display: grid;
+  gap: 58px;
+}
+.about-story h2 {
+  font-size: clamp(25px, 3vw, 34px);
+  line-height: 1.24;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.about-prose p {
+  margin-top: 18px;
+  font-size: 16px;
+  line-height: 1.9;
+  color: rgb(var(--muted));
+}
+.about-prose > .eyebrow + h2 {
+  margin-top: 13px;
+}
+.about-opening {
+  display: grid;
+  grid-template-columns: 0.7fr 1.6fr;
+  gap: 44px;
+  padding: clamp(25px, 4vw, 46px);
+  border-radius: 20px;
+}
+.about-opening-mark {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 25px;
+  min-height: 210px;
+  padding: 20px;
+  border-radius: 15px;
+  background: rgb(var(--brand) / 0.045);
+  text-align: center;
+}
+.about-opening-mark > span:last-child {
+  font-size: 13px;
+  line-height: 22px;
+  font-weight: 600;
+  color: rgb(var(--muted));
+  max-width: 160px;
+}
+.about-founder {
+  display: grid;
+  grid-template-columns: minmax(245px, 0.85fr) minmax(0, 1.7fr);
+  gap: clamp(28px, 4vw, 54px);
+  align-items: start;
+}
+.about-founder-card {
+  border-radius: 19px;
+  padding: 30px;
+}
+.about-founder-emblem {
+  display: grid;
+  place-items: center;
+  width: 65px;
+  height: 65px;
+  margin-bottom: 27px;
+  color: rgb(var(--brand));
+  background: rgb(var(--brand) / 0.06);
+  border: 1px solid rgb(var(--brand) / 0.12);
+  border-radius: 18px;
+}
+.about-founder-card h2 {
+  margin-top: 13px;
+  font-size: 27px;
+  line-height: 1.2;
+}
+.about-founder-card > p {
+  margin-top: 21px;
+  line-height: 1.8;
+  font-size: 14px;
+  color: rgb(var(--muted));
+}
+.about-founder-card .about-founder-role {
+  color: rgb(var(--fg));
+  font-weight: 600;
+}
+.about-profile-links {
+  display: grid;
+  gap: 10px;
+  margin-top: 27px;
+  padding-top: 22px;
+  border-top: 1px solid rgb(var(--edge));
+}
+.about-profile-links a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 44px;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: rgb(var(--brand));
+}
+.about-founder-story {
+  padding-top: 5px;
+}
+.about-source-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  margin-top: 12px;
+  color: rgb(var(--brand));
+  font-size: 13px;
+  line-height: 21px;
+  font-weight: 600;
+}
+.about-source-link svg {
+  flex-shrink: 0;
+}
+.about-story a:not(.btn):hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.about-letter {
+  padding: clamp(25px, 5vw, 62px);
+  border-radius: 20px;
+  background: linear-gradient(
+    145deg,
+    rgb(var(--brand) / 0.035),
+    rgb(var(--panel)) 70%
+  );
+}
+.about-letter-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 25px;
+  color: rgb(var(--brand));
+}
+.about-letter .about-prose {
+  max-width: 760px;
+  margin-inline: auto;
+}
+.about-signature {
+  margin-top: 30px;
+  padding-top: 24px;
+  border-top: 1px solid rgb(var(--edge));
+  display: grid;
+  gap: 5px;
+  font-size: 15px;
+}
+.about-signature span {
+  color: rgb(var(--muted));
+  font-size: 13px;
+}
+.about-section-heading {
+  max-width: 740px;
+}
+.about-section-heading h2 {
+  margin-top: 12px;
+}
+.about-section-heading > p {
+  margin-top: 15px;
+  font-size: 16px;
+  line-height: 1.8;
+  color: rgb(var(--muted));
+}
+.about-values {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 19px;
+  margin-top: -30px;
+}
+.about-values > section {
+  padding: 28px;
+  border-radius: 17px;
+}
+.about-value-icon {
+  display: grid;
+  place-items: center;
+  width: 45px;
+  height: 45px;
+  color: rgb(var(--brand));
+  background: rgb(var(--brand) / 0.055);
+  border-radius: 12px;
+  margin-bottom: 23px;
+}
+.about-values h3 {
+  font-size: 21px;
+  line-height: 1.35;
+  letter-spacing: -0.025em;
+}
+.about-values p,
+.about-research-grid p {
+  margin-top: 12px;
+  font-size: 15px;
+  line-height: 1.85;
+  color: rgb(var(--muted));
+}
+.about-research-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 19px;
+  margin-top: 27px;
+}
+.about-research-grid article {
+  padding: 29px;
+  border-radius: 17px;
+  min-width: 0;
+}
+.about-research-grid article > span {
+  display: block;
+  font-size: 12px;
+  line-height: 1.7;
+  font-weight: 600;
+  color: rgb(var(--brand));
+}
+.about-research-grid h3 {
+  margin-top: 17px;
+  font-size: 20px;
+  line-height: 1.5;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+.about-research-grid h3 svg {
+  display: inline;
+  margin-left: 6px;
+}
+.about-research-note {
+  margin-top: 20px;
+  max-width: 850px;
+  color: rgb(var(--muted));
+  font-size: 13px;
+  line-height: 1.9;
+}
+.about-guide {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+  padding: clamp(25px, 4vw, 40px);
+  border-radius: 20px;
+}
+.about-guide > .cyiper-avatar {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.about-closing {
+  text-align: center;
+  padding: 13px 25px 18px;
+  max-width: 810px;
+  margin-inline: auto;
+}
+.about-closing > svg {
+  margin: 0 auto 21px;
+  color: rgb(var(--brand));
+}
+.about-closing > p {
+  margin-top: 20px;
+  font-size: 16px;
+  line-height: 1.9;
+  color: rgb(var(--muted));
+}
+.about-closing > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 27px;
+}
+@media (max-width: 720px) {
+  .about-story {
+    gap: 39px;
+  }
+  .about-opening,
+  .about-founder {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 25px;
+  }
+  .about-opening-mark {
+    min-height: 120px;
+    flex-direction: row;
+    gap: 27px;
+  }
+  .about-opening-mark > span:last-child {
+    text-align: left;
+    max-width: 130px;
+  }
+  .about-founder-card {
+    padding: 25px;
+  }
+  .about-values,
+  .about-research-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .about-values {
+    margin-top: -18px;
+    gap: 14px;
+  }
+  .about-values > section,
+  .about-research-grid article {
+    padding: 24px;
+  }
+  .about-guide {
+    flex-direction: column;
+    gap: 20px;
+  }
+  .about-prose p {
+    font-size: 15px;
+    line-height: 1.9;
+  }
+  .about-letter-heading {
+    align-items: flex-start;
+  }
+  .about-letter-heading svg {
+    flex-shrink: 0;
+  }
+}
+@media (max-width: 380px) {
+  .about-story h2 {
+    font-size: 24px;
+  }
+  .about-opening,
+  .about-founder-card,
+  .about-letter,
+  .about-guide,
+  .about-values > section,
+  .about-research-grid article {
+    padding: 21px;
+  }
+  .about-opening-mark {
+    padding-inline: 10px;
+    gap: 17px;
+  }
+  .about-opening-mark > span:last-child {
+    font-size: 12px;
+  }
+  .about-values h3,
+  .about-research-grid h3 {
+    font-size: 19px;
+  }
+  .about-closing {
+    padding-inline: 5px;
+  }
+  .about-closing .btn {
+    width: 100%;
+  }
+}

@@ -1,0 +1,83 @@
+import asyncio
+import json
+import unittest
+from io import BytesIO
+from unittest.mock import patch
+from dataclasses import replace
+from langchain_core.messages import AIMessageChunk
+from docx import Document
+from fastapi.testclient import TestClient
+from backend.ai_engine.agents.cyiper import run_cyiper
+from backend.ai_engine.graphs.assistant_graph import text_content
+from backend.ai_engine.services.schemas import AssistantRequest
+from backend.ai_engine.services.extraction import extract_text
+from backend.ai_engine.tools.educational_resources import create_resource_tools
+from backend.ai_engine.tools.platform_navigation import create_navigation_tool
+from backend.ai_engine.main import app,settings
+
+RESOURCE={"id":"allowed","title":"Quadratic equations","description":"Worked factorisation examples.","subject":"Mathematics","topic":"Algebra","type":"notes","educationLevel":"Secondary","href":"/dashboard/library/allowed","text":"x² - 5x + 6 = (x - 2)(x - 3). The roots are 2 and 3."}
+
+class ToolModel:
+    def __init__(self): self.calls=0
+    def bind_tools(self,tools): self.tools=tools;return self
+    async def astream(self,messages):
+        self.calls+=1
+        if self.calls==1:
+            yield AIMessageChunk(content="",tool_call_chunks=[{"name":"search_educational_resources","args":'{"query":"quadratic"}',"id":"search-1","index":0}])
+        elif self.calls==2:
+            yield AIMessageChunk(content="",tool_call_chunks=[{"name":"read_learning_resource","args":'{"resource_id":"allowed"}',"id":"read-1","index":0}])
+        else:
+            yield AIMessageChunk(content="The roots are ")
+            yield AIMessageChunk(content="2 and 3. [Read the resource](/dashboard/library/allowed)")
+
+class CyiperGraphTests(unittest.IsolatedAsyncioTestCase):
+    async def test_real_langgraph_orchestrates_tools_and_streams_deltas(self):
+        request=AssistantRequest(message="Explain factorisation",actor={"id":"student-1","role":"student"},resources=[RESOURCE])
+        model=ToolModel()
+        events=[event async for event in run_cyiper(request,model=model)]
+        self.assertEqual(model.calls,3)
+        self.assertEqual("".join(event["text"] for event in events if event["type"]=="delta"),"The roots are 2 and 3. [Read the resource](/dashboard/library/allowed)")
+        sources=[event for event in events if event["type"]=="sources"]
+        self.assertTrue(sources)
+        self.assertTrue(all(source["id"]=="allowed" for event in sources for source in event["sources"]))
+        self.assertTrue(any(event.get("state")=="complete" and event.get("stage","").startswith("tool:") for event in events))
+    async def test_tools_cannot_read_outside_authorized_snapshot(self):
+        search,read=create_resource_tools([RESOURCE])
+        self.assertIn("error",await read.ainvoke({"resource_id":"private-draft"}))
+        self.assertEqual((await search.ainvoke({"query":"factorisation"}))[0]["id"],"allowed")
+    async def test_student_navigation_excludes_administration(self):
+        result=await create_navigation_tool("student").ainvoke({"destination":"users"})
+        self.assertNotIn("href",result)
+        self.assertNotIn("users",result["available_destinations"])
+
+class ExtractionAndBoundaryTests(unittest.TestCase):
+    def test_private_reasoning_blocks_are_not_streamed(self):
+        self.assertEqual(text_content([{"type":"reasoning","text":"private"},{"type":"text","text":"public"},{"type":"text","text":"hidden","thought":True}]),"public")
+    def test_docx_extraction_includes_paragraphs_and_tables(self):
+        document=Document();document.add_paragraph("A learning resource")
+        table=document.add_table(rows=1,cols=2);table.cell(0,0).text="Force";table.cell(0,1).text="Mass times acceleration"
+        output=BytesIO();document.save(output)
+        text=extract_text(output.getvalue(),"application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+        self.assertIn("A learning resource",text);self.assertIn("Mass times acceleration",text)
+    def test_invalid_documents_fail_explicitly(self):
+        with self.assertRaises(Exception): extract_text(b"not a PDF","application/pdf")
+    def test_request_context_is_bounded(self):
+        with self.assertRaises(Exception): AssistantRequest(message="a"*4001,actor={"id":"s","role":"student"})
+        with self.assertRaises(Exception): AssistantRequest(message="test",actor={"id":"s","role":"owner"})
+    def test_private_api_requires_service_authentication(self):
+        configured=replace(settings,service_token="test-service-token-with-at-least-32-characters",api_key="")
+        with patch("backend.ai_engine.main.settings",configured),TestClient(app) as client:
+            payload={"message":"Hello","actor":{"id":"student-1","role":"student"}}
+            self.assertEqual(client.post("/v1/assistant/stream",json=payload).status_code,401)
+            response=client.post("/v1/assistant/stream",json=payload,headers={"Authorization":f"Bearer {configured.service_token}"})
+            self.assertEqual(response.status_code,503)
+            self.assertEqual(client.get("/docs").status_code,404)
+            health=client.get("/health").json()
+            self.assertNotIn(configured.service_token,json.dumps(health))
+    def test_extraction_requires_the_same_service_boundary(self):
+        configured=replace(settings,service_token="test-service-token-with-at-least-32-characters")
+        with patch("backend.ai_engine.main.settings",configured),TestClient(app) as client:
+            self.assertEqual(client.post("/v1/extract",content=b"text").status_code,401)
+            self.assertEqual(client.post("/v1/extract",content=b"bad",headers={"Authorization":f"Bearer {configured.service_token}","Content-Type":"application/pdf"}).status_code,422)
+
+if __name__=="__main__": unittest.main()

@@ -1,0 +1,81 @@
+{
+  "name": "openlearn-educational-platform",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "worker": "node backend/worker.mjs",
+    "worker:remote": "node backend/worker.mjs --remote",
+    "dev": "node scripts/web-command.mjs",
+    "dev:railway": "node scripts/web-railway.mjs",
+    "preview:railway": "node scripts/web-railway.mjs --production",
+    "build": "node scripts/build-project.mjs",
+    "build:web": "node scripts/build-project.mjs --web",
+    "build:backend": "node scripts/backend-command.mjs verify",
+    "mail:worker": "node backend/mail-worker.mjs",
+    "mail:worker:remote": "node backend/mail-worker.mjs --remote",
+    "start": "node scripts/web-command.mjs --production",
+    "test": "node --test tests/*.test.mjs",
+    "test:cache": "node --test tests/data-cache.test.mjs tests/search-catalog.test.mjs",
+    "test:cache:redis": "node scripts/test-redis-cache.mjs",
+    "test:cache:browser": "node scripts/test-api-cache.mjs",
+    "test:e2e": "node scripts/test-platform.mjs",
+    "test:ai": "node scripts/backend-command.mjs test",
+    "ai:dev": "node scripts/backend-command.mjs ai",
+    "ai:railway": "node scripts/backend-command.mjs ai --railway",
+    "db:local": "node scripts/local-database.mjs",
+    "db:seed": "node backend/prisma/seed.mjs",
+    "db:studio": "prisma studio",
+    "postinstall": "prisma generate --schema backend/prisma/schema.prisma",
+    "db:setup": "node scripts/db-setup.mjs",
+    "db:migrate": "node scripts/db-setup.mjs",
+    "db:migrate:remote": "node scripts/db-setup.mjs --remote",
+    "db:seed:remote": "node backend/prisma/seed.mjs --remote",
+    "format": "prettier --write \"src/**/*.{js,jsx,css}\" \"backend/{api,lib}/**/*.js\" \"scripts/*.mjs\" \"tests/*.mjs\"",
+    "dev:local": "node scripts/web-local.mjs",
+    "ai:local": "node scripts/backend-command.mjs ai --local",
+    "ci:smoke": "node scripts/ci-smoke.mjs",
+    "verify:deployment": "node scripts/verify-deployment.mjs",
+    "configure:storage": "node scripts/configure-storage.mjs",
+    "test:storage:browser": "node scripts/test-s3-transfers.mjs"
+  },
+  "dependencies": {
+    "@emotion/cache": "^11.14.0",
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "@mui/material": "^9.6.0",
+    "@mui/material-nextjs": "^9.6.0",
+    "framer-motion": "^12.23.24",
+    "katex": "^0.19.1",
+    "lucide-react": "^0.468.0",
+    "next": "15.5.29",
+    "react": "19.1.10",
+    "react-dom": "19.1.10",
+    "react-markdown": "^10.1.0",
+    "rehype-katex": "^7.0.1",
+    "remark-gfm": "^4.0.1",
+    "remark-math": "^6.0.0"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.0",
+    "@electric-sql/pglite-socket": "^0.3.0",
+    "autoprefixer": "^10.4.20",
+    "effect": "^3.22.5",
+    "jose": "^6.2.10",
+    "playwright-core": "^1.56.1",
+    "postcss": "^8.5.23",
+    "prettier": "^3.10.1",
+    "sharp": "^0.35.5",
+    "tailwindcss": "^3.4.17"
+  },
+  "engines": {
+    "node": "24.x"
+  },
+  "overrides": {
+    "effect": "$effect",
+    "postcss": "$postcss",
+    "source-map-js": "^1.2.2"
+  },
+  "workspaces": [
+    "backend"
+  ]
+}

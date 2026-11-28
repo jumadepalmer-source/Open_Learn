@@ -1,0 +1,5 @@
+Microsoft Fluent file type icons. Copyright Microsoft Corporation.
+Source: https://res.cdn.office.net/files/fabric-cdn-prod_20261110.001/assets/item-types/
+Used solely to identify matching file formats in the OpenLearn file experience.
+Microsoft Fabric Assets License Agreement: https://res-1.cdn.office.net/files/fabric/assets/microsoft_fabric_assets_license_agreement_may_2019.pdf
+The Microsoft Word, PowerPoint, Excel, and PDF format icons do not imply sponsorship.

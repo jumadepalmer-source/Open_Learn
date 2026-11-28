@@ -1,0 +1,181 @@
+/* Compact reading rhythm for public pages; form inputs retain their touch size. */
+@media (max-width: 600px) {
+  .public-page-main {
+    padding-top: 28px;
+    padding-bottom: 38px;
+  }
+  .public-page-heading {
+    margin-bottom: 25px;
+  }
+  .public-page-heading > .eyebrow {
+    font-size: 11px;
+    line-height: 1.7;
+  }
+  .public-page-heading h1 {
+    margin-top: 13px;
+    font-size: 30px;
+    line-height: 1.16;
+    letter-spacing: -0.04em;
+  }
+  .public-page-heading > p {
+    margin-top: 14px;
+    font-size: 14px;
+    line-height: 1.8;
+  }
+  .about-story {
+    gap: 32px;
+  }
+  .about-story h2 {
+    font-size: 23px;
+    line-height: 1.25;
+  }
+  .about-prose p {
+    margin-top: 14px;
+    font-size: 14px;
+    line-height: 1.8;
+  }
+  .about-values h3,
+  .about-research-grid h3 {
+    font-size: 19px;
+    line-height: 1.4;
+  }
+  .about-values p,
+  .about-research-grid p,
+  .about-section-heading > p,
+  .about-closing > p {
+    font-size: 14px;
+    line-height: 1.8;
+    margin-top: 12px;
+  }
+  .about-founder-card h2 {
+    font-size: 24px;
+  }
+  .about-founder-card > p {
+    margin-top: 16px;
+    font-size: 13px;
+    line-height: 1.75;
+  }
+  .about-letter-heading {
+    margin-bottom: 20px;
+  }
+  .contact-page-grid {
+    gap: 28px;
+  }
+  .contact-form > h2,
+  .contact-help > h2 {
+    font-size: 23px;
+    line-height: 1.3;
+  }
+  .contact-form > p:first-of-type,
+  .contact-help p {
+    font-size: 14px;
+    line-height: 1.8;
+  }
+  .contact-form > p:first-of-type {
+    margin-bottom: 22px;
+  }
+  .contact-form .form-grid {
+    gap: 18px;
+  }
+  .contact-help h3 {
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  .contact-privacy-note {
+    font-size: 12px;
+    line-height: 1.8;
+    margin-block: 18px;
+  }
+  .policy-content h2 {
+    font-size: 21px;
+    line-height: 1.3;
+  }
+  .policy-content section > p {
+    font-size: 14px;
+    line-height: 1.85;
+    margin-top: 10px;
+  }
+  .policy-content section + section {
+    margin-top: 26px;
+  }
+  .multiplayer-inspired .hero-copy h1 {
+    font-size: clamp(32px, 8.5vw, 40px);
+    line-height: 1.12;
+    letter-spacing: -0.045em;
+    margin-block: 18px 14px;
+  }
+  .multiplayer-inspired .landing-section-intro h2 {
+    font-size: 28px;
+    line-height: 1.22;
+  }
+  .multiplayer-inspired .landing-section-intro > p,
+  .multiplayer-inspired .landing-steps p {
+    font-size: 14px;
+    line-height: 1.8;
+    margin-top: 14px;
+  }
+  .multiplayer-inspired .landing-steps h3 {
+    font-size: 18px;
+    line-height: 1.4;
+  }
+  .multiplayer-inspired .hero-copy > p {
+    font-size: 14px;
+    line-height: 1.75;
+  }
+  .multiplayer-inspired .learning-story-copy h2 {
+    font-size: 28px;
+    line-height: 1.2;
+  }
+  .multiplayer-inspired .learning-story-copy > p {
+    font-size: 14px;
+    line-height: 1.8;
+    margin-top: 14px;
+  }
+  .multiplayer-inspired .learning-feature-rows h3 {
+    font-size: 17px;
+    line-height: 1.4;
+  }
+  .multiplayer-inspired .learning-feature-rows p {
+    font-size: 14px;
+    line-height: 1.8;
+    margin-top: 10px;
+  }
+  .site-footer-inner > div:first-child > p {
+    font-size: 13px;
+    line-height: 1.8;
+  }
+  .site-footer-inner > nav {
+    font-size: 13px;
+    line-height: 1.8;
+    gap: 13px 18px;
+  }
+}
+@media (max-width: 380px) {
+  .public-page-heading h1 {
+    font-size: 27px;
+    line-height: 1.18;
+  }
+  .about-story h2 {
+    font-size: 22px;
+  }
+  .about-founder-card h2 {
+    font-size: 23px;
+  }
+  .about-values h3,
+  .about-research-grid h3 {
+    font-size: 18px;
+  }
+  .multiplayer-inspired .hero-copy h1 {
+    font-size: 30px;
+  }
+  .multiplayer-inspired .learning-story-copy h2 {
+    font-size: 26px;
+  }
+  .multiplayer-inspired .landing-section-intro h2 {
+    font-size: 26px;
+  }
+  .contact-form > h2,
+  .contact-help > h2 {
+    font-size: 22px;
+  }
+}

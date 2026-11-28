@@ -1,0 +1,13 @@
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.docx binary
+*.pptx binary
+*.xlsx binary
+*.mp4 binary
+# Deployed SQL has recorded checksums; retain its exact bytes.
+backend/prisma/migrations/**/migration.sql -text whitespace=-blank-at-eof,cr-at-eol

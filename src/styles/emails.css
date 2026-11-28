@@ -1,0 +1,199 @@
+.email-designs-grid {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+.email-design-selector {
+  padding: 17px;
+}
+.email-design-selector h2 {
+  font-size: 14px;
+  line-height: 25px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 4px 6px 15px;
+}
+.email-design-selector [role="tablist"] {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.email-design-selector [role="tab"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  width: 100%;
+  padding: 11px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 22px;
+  color: rgb(var(--muted));
+  text-align: left;
+}
+.email-design-selector [role="tab"][aria-selected="true"] {
+  background: rgb(var(--brand) / 0.075);
+  color: rgb(var(--brand));
+  font-weight: 650;
+}
+.email-design-selector > p {
+  font-size: 10px;
+  line-height: 21px;
+  color: rgb(var(--muted));
+  margin: 19px 6px 4px;
+}
+.email-design-preview {
+  min-width: 0;
+}
+.email-design-preview-heading h2 {
+  font-size: 20px;
+  line-height: 30px;
+  letter-spacing: -0.03em;
+}
+.email-design-preview-heading p {
+  font-size: 12px;
+  line-height: 25px;
+  color: rgb(var(--muted));
+  margin-top: 6px;
+}
+.email-preview-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin: 19px 0;
+}
+.email-preview-toolbar > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.email-preview-toolbar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 7px 9px;
+  border: 1px solid rgb(var(--edge));
+  border-radius: 7px;
+  background: rgb(var(--panel));
+  font-size: 10px;
+  line-height: 18px;
+  color: rgb(var(--muted));
+}
+.email-preview-toolbar button[aria-pressed="true"] {
+  color: rgb(var(--brand));
+  background: rgb(var(--brand) / 0.07);
+  border-color: rgb(var(--brand) / 0.2);
+}
+.email-preview-subject {
+  padding: 15px 17px;
+  background: rgb(var(--panel));
+  border: 1px solid rgb(var(--edge));
+  border-radius: 12px 12px 0 0;
+}
+.email-preview-subject > span {
+  display: block;
+  font-size: 10px;
+  line-height: 21px;
+  color: rgb(var(--muted));
+}
+.email-preview-subject strong {
+  display: block;
+  font-size: 12px;
+  line-height: 24px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.email-preview-canvas {
+  overflow: auto;
+  max-width: 100%;
+  padding: 12px;
+  background: rgb(var(--subtle));
+  border: 1px solid rgb(var(--edge));
+  border-top: 0;
+  border-radius: 0 0 12px 12px;
+  min-height: 740px;
+  text-align: center;
+}
+.email-preview-canvas > iframe {
+  display: block;
+  border: 0;
+  height: 760px;
+  max-width: none;
+  margin: auto;
+  border-radius: 8px;
+  background: #f4f6fa;
+}
+.email-plain-preview {
+  margin-top: 17px;
+  padding: 17px;
+}
+.email-plain-preview summary {
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.email-plain-preview pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font:
+    12px/25px ui-monospace,
+    monospace;
+  color: rgb(var(--muted));
+  margin-top: 17px;
+}
+@media (max-width: 1100px) {
+  .email-designs-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .email-design-selector [role="tablist"] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .email-design-selector > p {
+    margin-top: 12px;
+  }
+}
+@media (max-width: 480px) {
+  .email-designs-grid {
+    gap: 20px;
+  }
+  .email-design-selector {
+    padding: 13px;
+  }
+  .email-design-selector [role="tab"] {
+    font-size: 11px;
+    padding: 9px 8px;
+    line-height: 21px;
+  }
+  .email-design-preview-heading h2 {
+    font-size: 18px;
+  }
+  .email-preview-toolbar > button > span {
+    display: none;
+  }
+  .email-preview-toolbar button {
+    font-size: 9px;
+    padding-inline: 7px;
+  }
+  .email-preview-canvas {
+    padding: 7px;
+  }
+  .email-preview-subject {
+    padding: 13px;
+  }
+  .email-preview-subject strong {
+    font-size: 11px;
+  }
+  .email-preview-toolbar {
+    gap: 8px;
+  }
+  .email-preview-toolbar > div {
+    gap: 4px;
+  }
+}

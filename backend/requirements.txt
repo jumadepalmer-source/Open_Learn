@@ -1,0 +1,3 @@
+# Python AI execution dependencies; install from the repository root with:
+# python -m pip install -r backend/requirements.txt
+-r ai_engine/requirements.txt

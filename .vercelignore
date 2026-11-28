@@ -1,0 +1,13 @@
+.git
+.venv
+.tmp
+.local
+storage
+test-results
+.env
+.env.*
+!.env.example
+backend/ai_engine
+**/__pycache__
+**/*.pyc
+**/*.log

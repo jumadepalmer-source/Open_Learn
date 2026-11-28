@@ -1,0 +1,26 @@
+import asyncio
+import json
+import logging
+from backend.ai_engine.agents.cyiper import run_cyiper
+
+logger = logging.getLogger("cyiper")
+
+
+async def stream_answer(payload, request):
+    """Structured public events, with cancellation propagated to model execution."""
+    yield json.dumps({"type": "activity", "stage": "context", "label": "Checking your platform context", "state": "complete"}) + "\n"
+    try:
+        async with asyncio.timeout(100):
+            async for event in run_cyiper(payload):
+                if await request.is_disconnected():
+                    return
+                yield json.dumps(event, ensure_ascii=False) + "\n"
+        yield json.dumps({"type": "done"}) + "\n"
+    except asyncio.CancelledError:
+        raise
+    except TimeoutError:
+        yield json.dumps({"type": "error", "message": "Cyiper took too long to respond. Please try a shorter question.", "code": "timeout"}) + "\n"
+    except Exception as error:
+        # Do not send provider error strings, credentials, prompt content, or traces.
+        logger.warning("Cyiper execution failed: %s", type(error).__name__)
+        yield json.dumps({"type": "error", "message": "Cyiper could not complete this response. Please try again shortly.", "code": "model_error"}) + "\n"

@@ -1,0 +1,35 @@
+{
+  "name": "@openlearn/backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "OpenLearn Next.js API implementation, Prisma persistence, and Python AI execution.",
+  "scripts": {
+    "worker": "node worker.mjs",
+    "build": "node ../scripts/backend-command.mjs verify",
+    "mail:worker": "node mail-worker.mjs",
+    "ai:dev": "node ../scripts/backend-command.mjs ai",
+    "test:ai": "node ../scripts/backend-command.mjs test",
+    "db:migrate": "node ../scripts/backend-command.mjs migrate",
+    "db:seed": "node ../scripts/backend-command.mjs seed",
+    "db:generate": "node ../scripts/backend-command.mjs generate",
+    "db:studio": "node ../scripts/backend-command.mjs studio"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.893.0",
+    "@aws-sdk/s3-request-presigner": "3.1178.0",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "bcryptjs": "^3.0.3",
+    "jose": "^6.2.10",
+    "nodemailer": "^10.1.4",
+    "qrcode": "^1.5.4",
+    "redis": "^6.4.0",
+    "sharp": "^0.35.5",
+    "web-push": "^4.0.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "prisma": "7.10.1"
+  }
+}

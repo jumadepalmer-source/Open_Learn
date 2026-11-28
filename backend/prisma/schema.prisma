@@ -1,0 +1,406 @@
+generator client {
+  provider   = "prisma-client-js"
+  output     = "../generated/prisma"
+  engineType = "client"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  subject   String
+  message   String
+  status    String   @default("open")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, createdAt])
+}
+
+model MailJob {
+  id             String    @id @default(cuid())
+  dedupeKey      String    @unique
+  type           String
+  recipient      String
+  subject        String
+  text           String
+  html           String?
+  userId         String?
+  resourceId     String?
+  contactId      String?
+  invitationId   String?
+  contributionId String?
+  status         String    @default("queued")
+  attempts       Int       @default(0)
+  nextAttemptAt  DateTime  @default(now())
+  leaseId        String?
+  leaseUntil     DateTime?
+  lastError      String?
+  sentAt         DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([status, nextAttemptAt])
+}
+
+// Role and lifecycle values are validated by the application at every boundary.
+model User {
+  id                     String                  @id @default(cuid())
+  name                   String
+  email                  String                  @unique
+  passwordHash           String?
+  googleSubject          String?                 @unique
+  role                   String                  @default("student") // student | admin | super_admin
+  status                 String                  @default("active") // active | suspended
+  sessionVersion         Int                     @default(0)
+  mfaEnabledAt           DateTime?
+  mfaSecret              String?
+  mfaPendingSecret       String?
+  mfaPendingExpiresAt    DateTime?
+  mfaRecoveryHashes      String[]                @default([])
+  mfaLastStep            Int?
+  mfaFailedAttempts      Int                     @default(0)
+  mfaLockedUntil         DateTime?
+  lastSignInAt           DateTime?
+  firstSignedInAt        DateTime?
+  welcomeEmailQueuedAt   DateTime?
+  emailVerifiedAt        DateTime?
+  staffPermissions       String[]                @default([])
+  staffTitle             String?
+  institution            String?
+  avatarUrl              String?
+  avatarFileKey          String?
+  bio                    String?
+  educationLevel         String?
+  curriculum             String?
+  grade                  String?
+  course                 String?
+  topic                  String?
+  preferredSubjectIds    String[]                @default([])
+  preferredResourceTypes String[]                @default([])
+  emailResourceUpdates   Boolean                 @default(false)
+  managedSubjectIds      String[]                @default([]) // empty = all subjects; super admins are unrestricted
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
+  resources              Resource[]
+  bookmarks              Bookmark[]
+  activity               ResourceActivity[]
+  feedback               Feedback[]
+  audits                 AuditLog[]
+  resets                 PasswordReset[]
+  notices                Notice[]
+  mfaChallenges          MfaChallenge[]
+  invitationsSent        StaffInvitation[]       @relation("InvitationSender")
+  invitationApplication  StaffInvitation?        @relation("InvitationApplicant")
+  invitationsReviewed    StaffInvitation[]       @relation("InvitationReviewer")
+  notificationPreference NotificationPreference?
+  notifications          Notification[]
+  pushSubscriptions      DeviceSubscription[]
+  contributions          SupportContribution[]
+
+  @@index([role, status])
+}
+
+model SupportContribution {
+  id               String    @id @default(cuid())
+  userId           String?
+  user             User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  checkoutKey      String    @unique
+  reference        String    @unique
+  amount           Int
+  currency         String    @default("KES")
+  mode             String
+  status           String    @default("initializing")
+  payerEmail       String
+  authorizationUrl String?
+  providerId       String?
+  paidAt           DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@unique([providerId, mode])
+  @@index([userId, createdAt])
+  @@index([status, mode, createdAt])
+}
+
+model StaffInvitation {
+  id                String    @id @default(cuid())
+  email             String
+  role              String    @default("admin")
+  permissions       String[]  @default([])
+  managedSubjectIds String[]  @default([])
+  tokenHash         String    @unique
+  encryptedToken    String?
+  status            String    @default("pending")
+  expiresAt         DateTime
+  invitedById       String
+  invitedBy         User      @relation("InvitationSender", fields: [invitedById], references: [id], onDelete: Restrict)
+  applicantId       String?   @unique
+  applicant         User?     @relation("InvitationApplicant", fields: [applicantId], references: [id], onDelete: SetNull)
+  reviewedById      String?
+  reviewedBy        User?     @relation("InvitationReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewNote        String?
+  submittedAt       DateTime?
+  reviewedAt        DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([status, createdAt])
+  @@index([invitedById])
+  @@index([email])
+}
+
+model MfaChallenge {
+  id             String   @id @default(cuid())
+  tokenHash      String   @unique
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessionVersion Int
+  attempts       Int      @default(0)
+  expiresAt      DateTime
+  createdAt      DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Category {
+  id        String     @id @default(cuid())
+  name      String
+  kind      String     @default("subject") // subject | level | curriculum | grade | course | topic
+  color     String     @default("blue")
+  parentId  String?
+  parent    Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children  Category[] @relation("CategoryTree")
+  resources Resource[]
+  createdAt DateTime   @default(now())
+
+  @@unique([kind, name])
+  @@index([parentId])
+}
+
+model Resource {
+  id                  String             @id @default(cuid())
+  title               String
+  description         String
+  type                String             @default("notes") // notes | revision | assignment | video | document | image
+  status              String             @default("draft") // draft | published | archived
+  educationLevel      String
+  curriculum          String
+  grade               String?
+  course              String?
+  topic               String?
+  subtopic            String?
+  targetGroup         String?
+  educationalCategory String?
+  learningObjectives  String?
+  examYear            Int?
+  examDurationMinutes Int?
+  totalMarks          Int?
+  dueAt               DateTime?
+  subjectId           String
+  subject             Category           @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  authorId            String
+  author              User               @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  content             String?
+  externalUrl         String?
+  fileKey             String? // private storage identifier, never returned to the browser
+  fileName            String?
+  mimeType            String?
+  fileSize            Int?
+  extractedText       String?
+  extractionStatus    String             @default("none") // none | pending | ready | unsupported | failed
+  extractionSections  Json?
+  indexStatus         String             @default("pending")
+  indexedAt           DateTime?
+  indexError          String?
+  indexContentHash    String?
+  indexLeaseId        String?
+  indexLeaseUntil     DateTime?
+  allowDownload       Boolean            @default(true)
+  publishedAt         DateTime?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+  bookmarks           Bookmark[]
+  activity            ResourceActivity[]
+  feedback            Feedback[]
+  chunks              ResourceChunk[]
+  notifications       Notification[]
+
+  @@index([status, createdAt])
+  @@index([subjectId, educationLevel, curriculum])
+  @@index([authorId])
+  @@index([indexStatus, indexLeaseUntil])
+}
+
+model ResourceChunk {
+  id             String   @id @default(cuid())
+  resourceId     String
+  resource       Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  ordinal        Int
+  content        String
+  page           Int?
+  section        String?
+  embedding      Float[]  @default([])
+  embeddingModel String
+  contentHash    String
+  createdAt      DateTime @default(now())
+
+  @@unique([resourceId, ordinal])
+  @@index([resourceId])
+}
+
+model Bookmark {
+  userId     String
+  resourceId String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resource   Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@id([userId, resourceId])
+}
+
+model ResourceActivity {
+  id         String   @id @default(cuid())
+  userId     String
+  resourceId String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resource   Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  action     String // view | download
+  createdAt  DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([resourceId, action])
+}
+
+model Feedback {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resourceId String?
+  resource   Resource? @relation(fields: [resourceId], references: [id], onDelete: SetNull)
+  kind       String    @default("feedback") // feedback | issue | rating
+  message    String
+  rating     Int?
+  status     String    @default("open") // open | resolved
+  adminReply String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([status, createdAt])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String
+  actor      User     @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  action     String
+  entityType String
+  entityId   String
+  detail     String?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model PasswordReset {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Notice {
+  id            String         @id @default(cuid())
+  title         String
+  body          String
+  authorId      String
+  author        User           @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  createdAt     DateTime       @default(now())
+  notifications Notification[]
+}
+
+model NotificationPreference {
+  userId        String   @id
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  enabled       Boolean  @default(false)
+  resources     Boolean  @default(true)
+  announcements Boolean  @default(true)
+  assignments   Boolean  @default(true)
+  account       Boolean  @default(true)
+  cyiper        Boolean  @default(true)
+  uploads       Boolean  @default(true)
+  downloads     Boolean  @default(true)
+  app           Boolean  @default(true)
+  updatedAt     DateTime @updatedAt
+}
+
+model DeviceSubscription {
+  id                    String         @id @default(cuid())
+  userId                String
+  user                  User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpointHash          String         @unique
+  encryptedSubscription String
+  sessionId             String
+  deviceLabel           String
+  active                Boolean        @default(true)
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+  deliveries            PushDelivery[]
+
+  @@index([userId, active])
+  @@index([sessionId])
+}
+
+model Notification {
+  id           String         @id @default(cuid())
+  userId       String
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dedupeKey    String
+  category     String
+  title        String
+  body         String
+  href         String
+  resourceId   String?
+  resource     Resource?      @relation(fields: [resourceId], references: [id], onDelete: SetNull)
+  noticeId     String?
+  notice       Notice?        @relation(fields: [noticeId], references: [id], onDelete: SetNull)
+  relatedDueAt DateTime?
+  readAt       DateTime?
+  createdAt    DateTime       @default(now())
+  deliveries   PushDelivery[]
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
+}
+
+model PushDelivery {
+  id             String             @id @default(cuid())
+  notificationId String
+  notification   Notification       @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  subscriptionId String
+  subscription   DeviceSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  status         String             @default("queued")
+  attempts       Int                @default(0)
+  nextAttemptAt  DateTime           @default(now())
+  leaseId        String?
+  leaseUntil     DateTime?
+  lastError      String?
+  receiptHash    String?
+  receivedAt     DateTime?
+  acceptedAt     DateTime?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  @@unique([notificationId, subscriptionId])
+  @@index([status, nextAttemptAt])
+}

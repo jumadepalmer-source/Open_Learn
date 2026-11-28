@@ -1,0 +1,15 @@
+FROM node:24-bookworm-slim
+WORKDIR /app
+RUN apt-get update && apt-get install --yes --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
+COPY package.json package-lock.json prisma.config.mjs ./
+COPY backend/package.json ./backend/package.json
+COPY backend/prisma/schema.prisma ./backend/prisma/schema.prisma
+COPY backend/lib/environment.mjs ./backend/lib/environment.mjs
+RUN npm ci
+COPY backend ./backend
+COPY shared ./shared
+COPY scripts ./scripts
+RUN node --input-type=module -e "await import('./backend/generated/prisma/index.js')"
+USER node
+ENV NODE_ENV=production
+CMD ["node", "backend/worker.mjs"]
