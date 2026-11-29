@@ -38,9 +38,19 @@ const destinations = [
     description: "Update your name and learning preferences.",
   },
 ];
+const studentDestinations = [
+  {
+    id: "support",
+    label: "Open support options",
+    href: "/dashboard/support",
+    description:
+      "See optional ways to support OpenLearn, including the Buy Me a Coffee link.",
+  },
+];
 export function navigationFor(user) {
   return [
     ...destinations,
+    ...(user.role === "student" ? studentDestinations : []),
     ...(isStaff(user)
       ? [
           {

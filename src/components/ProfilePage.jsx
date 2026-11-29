@@ -103,6 +103,7 @@ export default function ProfilePage() {
             </div>
           )}
           <form
+            id="profile-form"
             className="space-y-5"
             onSubmit={async (event) => {
               event.preventDefault();
@@ -228,18 +229,14 @@ export default function ProfilePage() {
                 </span>
               </label>
             )}
-            {!staff && (
-              <LearningPreferences
-                user={user}
-                categories={categories.data?.categories || []}
-              />
+            {staff && (
+              <Button busy={busy} type="submit">
+                Save your profile
+              </Button>
             )}
-            <Button busy={busy} type="submit">
-              Save your profile
-            </Button>
           </form>
         </section>
-        <div className="space-y-5">
+        <div className="profile-sidebar">
           <section className="panel p-5">
             <ShieldCheck size={24} className="mb-4 text-brand" />
             <h2 className="text-lg">Your account</h2>
@@ -272,6 +269,23 @@ export default function ProfilePage() {
               </Link>
             )}
           </section>
+          {!staff && (
+            <section className="profile-learning-preferences panel p-5">
+              <LearningPreferences
+                user={user}
+                categories={categories.data?.categories || []}
+                formId="profile-form"
+              />
+              <Button
+                busy={busy}
+                type="submit"
+                form="profile-form"
+                className="w-fit self-start"
+              >
+                Save your profile
+              </Button>
+            </section>
+          )}
           {staff && (
             <section className="panel p-5">
               <h2 className="mb-5 flex items-center gap-2 text-lg">

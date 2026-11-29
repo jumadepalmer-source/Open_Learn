@@ -5,7 +5,7 @@ from typing import Literal
 
 def create_navigation_tool(role: str, permissions=None):
     @tool
-    def platform_navigation(destination: Literal["dashboard", "library", "bookmarks", "feedback", "profile", "manage resources", "upload", "categories", "users", "activity", "security", "invitations", "notifications"], query: str = "") -> dict:
+    def platform_navigation(destination: Literal["dashboard", "library", "bookmarks", "feedback", "profile", "support", "manage resources", "upload", "categories", "users", "activity", "security", "invitations", "notifications"], query: str = "") -> dict:
         """Get a verified platform link and instructions for a student's or staff member's role."""
         routes = {
             "dashboard": ("/dashboard", "Your overview, recently opened resources, and notices."),
@@ -22,6 +22,11 @@ def create_navigation_tool(role: str, permissions=None):
                 "categories": ("/dashboard/admin/categories", "Organize subjects, levels and curricula. Restricted administrators must ask a super administrator to edit categories."),
                 "security": ("/dashboard/admin/security", "Connect an authenticator app for administrator two-step verification, replace recovery codes, review security activity, or sign out other devices."),
             })
+        if role == "student":
+            routes["support"] = (
+                "/dashboard/support",
+                "Optional ways to support OpenLearn, including a Buy me a coffee link. If no personal destination is configured, it opens the provider homepage. Paystack checkout is available only when configured.",
+            )
         if role == "super_admin":
             routes["users"] = ("/dashboard/admin/users", "Create dedicated staff accounts, assign subjects, suspend accounts, and manage staff roles.")
             routes["activity"] = ("/dashboard/admin/activity", "Review the administrative audit trail and manage platform notices.")

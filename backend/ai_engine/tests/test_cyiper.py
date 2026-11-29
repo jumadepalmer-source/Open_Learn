@@ -30,6 +30,11 @@ class ToolModel:
             yield AIMessageChunk(content="The roots are ")
             yield AIMessageChunk(content="2 and 3. [Read the resource](/dashboard/library/allowed)")
 
+class DirectReplyModel:
+    def bind_tools(self, tools): return self
+    async def astream(self, messages):
+        yield AIMessageChunk(content="Yes, support is optional.")
+
 class CyiperGraphTests(unittest.IsolatedAsyncioTestCase):
     async def test_real_langgraph_orchestrates_tools_and_streams_deltas(self):
         request=AssistantRequest(message="Explain factorisation",actor={"id":"student-1","role":"student"},resources=[RESOURCE])
@@ -49,6 +54,29 @@ class CyiperGraphTests(unittest.IsolatedAsyncioTestCase):
         result=await create_navigation_tool("student").ainvoke({"destination":"users"})
         self.assertNotIn("href",result)
         self.assertNotIn("users",result["available_destinations"])
+    async def test_student_navigation_includes_optional_support(self):
+        tool = create_navigation_tool("student")
+        result = await tool.ainvoke({"destination": "support"})
+        self.assertEqual(result["href"], "/dashboard/support")
+        self.assertIn("Buy me a coffee", result["instructions"])
+        staff_result = await create_navigation_tool("admin").ainvoke(
+            {"destination": "support"}
+        )
+        self.assertNotIn("href", staff_result)
+        self.assertNotIn("support", staff_result["available_destinations"])
+    async def test_support_questions_emit_a_verified_navigation_action(self):
+        request = AssistantRequest(
+            message="Is there a Buy Me a Coffee link?",
+            actor={"id": "student-1", "role": "student"},
+        )
+        events = [
+            event
+            async for event in run_cyiper(request, model=DirectReplyModel())
+        ]
+        self.assertIn(
+            {"type": "navigation", "href": "/dashboard/support"},
+            events,
+        )
 
 class ExtractionAndBoundaryTests(unittest.TestCase):
     def test_private_reasoning_blocks_are_not_streamed(self):

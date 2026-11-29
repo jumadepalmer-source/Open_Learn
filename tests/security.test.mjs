@@ -90,6 +90,14 @@ test("students only see published resources and cannot manage subjects", () => {
 });
 test("assistant navigation is constrained by role and known destinations", () => {
   const student = { role: "student", managedSubjectIds: [] };
+  assert.equal(
+    approvedNavigation(student, "/dashboard/support").href,
+    "/dashboard/support",
+  );
+  assert.equal(
+    approvedNavigation({ role: "admin" }, "/dashboard/support"),
+    null,
+  );
   assert.equal(approvedNavigation(student, "/dashboard/admin/users"), null);
   assert.equal(
     approvedNavigation(student, "https://evil.example/dashboard"),
@@ -125,11 +133,15 @@ test("staff subject assignments limit both reads and writes", () => {
 test("assistant text links become deduplicated, role-checked navigation cards", () => {
   const actions = navigationInAnswer(
     { role: "student" },
-    "[Library](/dashboard/library) [Again](/dashboard/library) [Accounts](/dashboard/admin/users) [External](https://evil.example/dashboard) [Search](/dashboard/library?q=physics&redirect=evil)",
+    "[Library](/dashboard/library) [Again](/dashboard/library) [Support](/dashboard/support) [Accounts](/dashboard/admin/users) [External](https://evil.example/dashboard) [Search](/dashboard/library?q=physics&redirect=evil)",
   );
   assert.deepEqual(
     actions.map((action) => action.href),
-    ["/dashboard/library", "/dashboard/library?q=physics"],
+    [
+      "/dashboard/library",
+      "/dashboard/support",
+      "/dashboard/library?q=physics",
+    ],
   );
 });
 test("body limits apply to chunked requests without Content-Length", async () => {

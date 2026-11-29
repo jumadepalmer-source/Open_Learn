@@ -2,7 +2,7 @@
 import { useApi } from "@/lib/client";
 import { Field } from "./ui";
 import { RESOURCE_TYPES, RESOURCE_TYPE_LABELS } from "@shared/learning.mjs";
-export default function LearningPreferences({ user, categories }) {
+export default function LearningPreferences({ user, categories, formId }) {
   const { data } = useApi("/api/resources/facets");
   return (
     <div className="learning-preferences">
@@ -33,6 +33,7 @@ export default function LearningPreferences({ user, categories }) {
               <select
                 className="control"
                 name={key}
+                form={formId}
                 defaultValue={user[key] || ""}
               >
                 <option value="">All {label.toLowerCase()}s</option>
@@ -46,36 +47,42 @@ export default function LearningPreferences({ user, categories }) {
           );
         })}
       </div>
-      <fieldset className="permission-options">
-        <legend>Subjects you’re interested in</legend>
-        {categories
-          .filter((item) => item.kind === "subject")
-          .map((subject) => (
-            <label key={subject.id} className="checkbox-row">
+      <div className="learning-preference-groups grid gap-4 md:grid-cols-2">
+        <fieldset className="permission-options min-w-0">
+          <legend>Subjects you’re interested in</legend>
+          {categories
+            .filter((item) => item.kind === "subject")
+            .map((subject) => (
+              <label key={subject.id} className="checkbox-row">
+                <input
+                  type="checkbox"
+                  name="preferredSubjectIds"
+                  value={subject.id}
+                  form={formId}
+                  defaultChecked={user.preferredSubjectIds?.includes(
+                    subject.id,
+                  )}
+                />
+                {subject.name}
+              </label>
+            ))}
+        </fieldset>
+        <fieldset className="permission-options min-w-0">
+          <legend>Useful resource types</legend>
+          {RESOURCE_TYPES.map((type) => (
+            <label key={type} className="checkbox-row">
               <input
                 type="checkbox"
-                name="preferredSubjectIds"
-                value={subject.id}
-                defaultChecked={user.preferredSubjectIds?.includes(subject.id)}
+                name="preferredResourceTypes"
+                value={type}
+                form={formId}
+                defaultChecked={user.preferredResourceTypes?.includes(type)}
               />
-              {subject.name}
+              {RESOURCE_TYPE_LABELS[type]}
             </label>
           ))}
-      </fieldset>
-      <fieldset className="permission-options">
-        <legend>Useful resource types</legend>
-        {RESOURCE_TYPES.map((type) => (
-          <label key={type} className="checkbox-row">
-            <input
-              type="checkbox"
-              name="preferredResourceTypes"
-              value={type}
-              defaultChecked={user.preferredResourceTypes?.includes(type)}
-            />
-            {RESOURCE_TYPE_LABELS[type]}
-          </label>
-        ))}
-      </fieldset>
+        </fieldset>
+      </div>
       <p className="text-xs leading-6 text-muted">
         Leave subjects or types unselected to include all of them.
       </p>

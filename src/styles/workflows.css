@@ -205,6 +205,24 @@
   border-top: 1px solid rgb(var(--edge));
   padding-top: 23px;
 }
+.profile-learning-preferences .learning-preferences {
+  border-top: 0;
+  padding-top: 0;
+}
+.profile-learning-preferences {
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+  flex: 1;
+}
+.profile-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+.learning-preference-groups .permission-options {
+  grid-template-columns: minmax(0, 1fr);
+}
 .learning-preferences h3 {
   font-size: 17px;
   letter-spacing: -0.03em;
