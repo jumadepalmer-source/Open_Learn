@@ -180,6 +180,49 @@ export default function AboutPage() {
           </div>
         </MotionSection>
 
+        <section
+          className="about-highlights"
+          aria-labelledby="about-highlights-heading"
+        >
+          <div className="about-section-heading">
+            <span className="eyebrow">A useful place to begin</span>
+            <h2 id="about-highlights-heading">
+              Small tools for steady progress.
+            </h2>
+            <p>
+              Keep the resources, study habits, and help you need in one
+              welcoming space.
+            </p>
+          </div>
+          <div className="about-highlights-grid">
+            {[
+              [
+                BookOpen,
+                "Browse learning resources",
+                "Explore notes, revision materials, assignments, and more, organized to help you find a useful starting point.",
+              ],
+              [
+                Bookmark,
+                "Keep useful material close",
+                "Save resources for later and return to recently opened materials when you are ready to pick up where you left off.",
+              ],
+              [
+                MessageCircle,
+                "Ask Cyiper along the way",
+                "Get help finding available resources or using the platform. Check important learning details against original sources and your teacher’s guidance.",
+              ],
+            ].map(([Icon, title, copy]) => (
+              <article className="panel" key={title}>
+                <span className="about-highlight-icon">
+                  <Icon size={20} strokeWidth={1.5} />
+                </span>
+                <h3>{title}</h3>
+                <p>{copy}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
         <div className="about-section-heading">
           <span className="eyebrow">What matters to us</span>
           <h2>A useful platform begins with care.</h2>

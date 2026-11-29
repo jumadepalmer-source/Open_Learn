@@ -33,6 +33,7 @@ html {
   color: rgb(var(--muted));
 }
 .site-footer {
+  background: rgb(var(--subtle));
   border-top: 1px solid rgb(var(--edge));
   padding-block: 40px 22px;
 }
