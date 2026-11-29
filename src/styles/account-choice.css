@@ -113,13 +113,13 @@
 .account-choice-continue {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  justify-content: flex-start;
+  gap: 6px;
   min-height: 44px;
   margin-top: 23px;
   font-size: 13px;
   line-height: 1.7;
-  color: rgb(var(--brand));
+  color: rgb(var(--brand-soft));
   font-weight: 650;
 }
 .account-choice-continue svg {

@@ -116,7 +116,7 @@
   color: rgb(var(--brand));
 }
 .public-sign-in {
-  padding: 0.5rem 0.6rem;
+  padding: 0.35rem 0.6rem;
   font-size: 0.875rem;
   font-weight: 600;
 }
