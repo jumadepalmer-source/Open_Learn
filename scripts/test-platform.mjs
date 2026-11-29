@@ -723,7 +723,7 @@ try {
     await page.locator(".error-message,.success-message").count(),
     0,
   );
-  await page.getByRole("button", { name: "Dismiss notification" }).click();
+  await loadToast.getByRole("button", { name: "Dismiss notification" }).click();
   await page.unroute("**/api/dashboard");
   await page.getByRole("button", { name: "Try again", exact: true }).click();
   await page
@@ -756,11 +756,65 @@ try {
     await page.locator(".error-message,.success-message").count(),
     0,
   );
-  await page.getByRole("button", { name: "Dismiss notification" }).click();
+  await loadToast.getByRole("button", { name: "Dismiss notification" }).click();
   await page.unroute("**/api/auth/me");
   await page.goto(base + "/dashboard", { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Ask AI", exact: true }).click();
   await page.getByRole("dialog", { name: "Cyiper chat" }).waitFor();
+  const chatRequests = [];
+  const streamEvents = (conversationId, text, messageId) =>
+    [
+      { type: "meta", conversationId },
+      { type: "delta", text },
+      { type: "metrics", metrics: { totalMs: 1, stages: [] } },
+      { type: "done", messageId, replyRef: "a".repeat(64) },
+    ]
+      .map((event) => JSON.stringify(event))
+      .join("\n") + "\n";
+  await page.route("**/api/chat", async (route) => {
+    const body = route.request().postDataJSON();
+    chatRequests.push(body);
+    if (chatRequests.length === 2) {
+      await route.fulfill({
+        status: 404,
+        contentType: "application/json",
+        body: JSON.stringify({
+          error:
+            "This temporary conversation is unavailable. Start a new chat.",
+        }),
+      });
+      return;
+    }
+    const initial = chatRequests.length === 1;
+    await route.fulfill({
+      status: 200,
+      contentType: "application/x-ndjson",
+      body: streamEvents(
+        initial ? "stale-chat-fixture" : "recovered-chat-fixture",
+        initial ? "Initial chat response." : "Recovered in a new chat.",
+        initial ? "initial-answer" : "recovered-answer",
+      ),
+    });
+  });
+  await page.getByLabel("Message Cyiper").fill("Start a test conversation");
+  await page.getByRole("button", { name: "Send message", exact: true }).click();
+  await page.getByText("Initial chat response.", { exact: true }).waitFor();
+  await page
+    .getByLabel("Message Cyiper")
+    .fill("Continue the test conversation");
+  await page.getByRole("button", { name: "Send message", exact: true }).click();
+  await page.getByText("Recovered in a new chat.", { exact: true }).waitFor();
+  assert.equal(
+    await page.getByText("Initial chat response.", { exact: true }).count(),
+    0,
+  );
+  assert.equal(chatRequests[1].conversationId, "stale-chat-fixture");
+  assert.equal(chatRequests[2].conversationId, null);
+  assert.equal(chatRequests[2].message, "Continue the test conversation");
+  await page.unroute("**/api/chat");
+  check(
+    "expired temporary conversations retry as new chats without losing the student message",
+  );
   await page.route("**/api/chat", (route) =>
     route.fulfill({
       status: 503,
@@ -774,12 +828,10 @@ try {
   await page.getByRole("button", { name: "Send message", exact: true }).click();
   await loadToast.waitFor();
   assert.equal(await page.locator(".cyiper-error").count(), 0);
-  await page
-    .getByRole("button", { name: "Retry response", exact: true })
-    .waitFor();
+  await page.locator(".cyiper-retry").waitFor();
   await screenshot(page, "cyiper-error-toast-mobile");
   await page.unroute("**/api/chat");
-  await page.getByRole("button", { name: "Dismiss notification" }).click();
+  await loadToast.getByRole("button", { name: "Dismiss notification" }).click();
   await page.getByRole("button", { name: "Close chat", exact: true }).click();
   check(
     "toast-only page, profile, and assistant failures preserve form values and recovery controls",

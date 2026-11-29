@@ -250,16 +250,29 @@ export function PlatformProvider({ initialUser, children }) {
     controller.signal.addEventListener("abort", flush, { once: true });
     document.addEventListener("visibilitychange", visibility);
     try {
-      const response = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          message,
-          conversationId,
-          currentPath: pathname,
-        }),
-        signal: controller.signal,
-      });
+      const requestChat = (id) =>
+        fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message,
+            conversationId: id,
+            currentPath: pathname,
+          }),
+          signal: controller.signal,
+        });
+      let response = await requestChat(conversationId);
+      if (response.status === 404 && conversationId) {
+        await response.body?.cancel();
+        setConversationId(null);
+        setMessages((items) =>
+          items.filter((item) => item.id === humanId || item.id === pendingId),
+        );
+        toast.info(
+          "Your previous temporary chat expired. Starting a new chat with your message.",
+        );
+        response = await requestChat(null);
+      }
       if (!response.ok) {
         const error = await response.json();
         if (error.conversationId) setConversationId(error.conversationId);
@@ -380,6 +393,12 @@ export function PlatformProvider({ initialUser, children }) {
       setMessages(conversationMessages(conversation));
       setDraft("");
     } catch (error) {
+      if (error.status === 404) {
+        setConversations((items) => items.filter((item) => item.id !== id));
+        if (conversationId === id) newChat();
+        toast.info("That temporary chat has expired. Start a new chat.");
+        return;
+      }
       toast(error.message, true);
     }
   };
