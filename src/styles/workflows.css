@@ -215,6 +215,17 @@
   gap: 17px;
   flex: 1;
 }
+.profile-grid .btn {
+  min-height: 40px;
+  padding-block: 0.35rem;
+}
+.profile-learning-preferences > .btn {
+  align-self: center;
+}
+.btn.dashboard-home-action {
+  min-height: 40px;
+  padding-block: 0.35rem;
+}
 .profile-sidebar {
   display: flex;
   flex-direction: column;

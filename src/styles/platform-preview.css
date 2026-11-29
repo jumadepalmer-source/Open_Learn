@@ -181,7 +181,7 @@
   align-items: center;
   gap: 11px;
   width: 100%;
-  padding: 11px 8px;
+  padding: 8px;
   border-radius: 8px;
   text-align: left;
 }
@@ -229,7 +229,7 @@
   align-items: center;
   gap: 7px;
   min-height: 36px;
-  padding: 8px 12px;
+  padding: 6px 12px;
   border-radius: 9px;
   color: rgb(var(--muted));
   font-size: 12px;
@@ -890,7 +890,7 @@
   justify-content: center;
   gap: 6px;
   min-height: 34px;
-  padding: 7px 10px;
+  padding: 6px 10px;
   border: 1px solid rgb(var(--edge));
   border-radius: 99px;
   background: rgb(var(--panel));
@@ -967,7 +967,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 13px;
+  padding: 9px 13px;
   border: 1px solid rgb(var(--edge));
   border-radius: 10px;
   background: rgb(var(--panel));
@@ -1215,7 +1215,7 @@
   .platform-demo-navigation button,
   .platform-demo-navigation > a {
     min-height: 37px;
-    padding: 7px 9px;
+    padding: 6px 9px;
     font-size: 10px;
     gap: 5px;
   }

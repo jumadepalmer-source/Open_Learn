@@ -1734,6 +1734,13 @@ a {
     box-shadow 0.18s;
   text-align: center;
 }
+.landing-page .btn {
+  min-height: 40px;
+  padding-block: 0.35rem;
+}
+.landing-page .public-nav .btn {
+  min-height: 38px;
+}
 .btn-primary {
   background: rgb(var(--brand));
   color: white;

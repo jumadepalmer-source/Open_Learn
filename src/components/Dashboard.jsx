@@ -44,7 +44,7 @@ function LearnerDashboard() {
           </p>
         </div>
         <Link
-          className="btn btn-primary"
+          className="btn btn-primary dashboard-home-action"
           href={
             hasPermission(user, "resources")
               ? "/dashboard/admin/resources/new"
@@ -80,7 +80,7 @@ function LearnerDashboard() {
           </div>
         </div>
         <button
-          className="btn btn-secondary shrink-0"
+          className="btn btn-secondary shrink-0 dashboard-home-action"
           onClick={() =>
             ask(
               staff

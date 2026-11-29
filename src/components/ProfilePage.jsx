@@ -276,12 +276,7 @@ export default function ProfilePage() {
                 categories={categories.data?.categories || []}
                 formId="profile-form"
               />
-              <Button
-                busy={busy}
-                type="submit"
-                form="profile-form"
-                className="w-fit self-start"
-              >
+              <Button busy={busy} type="submit" form="profile-form">
                 Save your profile
               </Button>
             </section>

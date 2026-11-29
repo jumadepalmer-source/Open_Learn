@@ -96,7 +96,8 @@
   border-radius: 10px;
 }
 .auth-modern .btn {
-  min-height: 46px;
+  min-height: 40px;
+  padding-block: 0.35rem;
   font-size: 14px;
   border-radius: 10px;
 }

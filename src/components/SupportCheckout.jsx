@@ -51,7 +51,7 @@ export function SupportCard() {
         href="/api/support/coffee"
         target="_blank"
         rel="noopener noreferrer"
-        className="btn btn-secondary"
+        className="btn btn-secondary dashboard-home-action"
       >
         <CoffeeIcon size={20} />
         Buy me a coffee
