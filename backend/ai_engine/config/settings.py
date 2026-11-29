@@ -16,6 +16,8 @@ class Settings:
     api_key: str
     model: str
     provider: str
+    groq_api_key: str
+    groq_model: str
     host: str
     port: int
     max_concurrent: int
@@ -29,6 +31,8 @@ def get_settings() -> Settings:
         api_key=os.getenv("GEMINI_API_KEY", "") or os.getenv("GOOGLE_API_KEY", ""),
         model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
         provider=os.getenv("LLM_PROVIDER", "google_genai"),
+        groq_api_key=os.getenv("GROQ_API_KEY", ""),
+        groq_model=os.getenv("GROQ_MODEL", "openai/gpt-oss-20b"),
         host=os.getenv("AI_ENGINE_HOST", "127.0.0.1"),
         port=int(os.getenv("PORT", os.getenv("AI_ENGINE_PORT", "8001"))),
         max_concurrent=max(1, min(32, int(os.getenv("AI_MAX_CONCURRENT", "4")))),

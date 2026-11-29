@@ -9,6 +9,7 @@ from docx import Document
 from fastapi.testclient import TestClient
 from backend.ai_engine.agents.cyiper import run_cyiper
 from backend.ai_engine.graphs.assistant_graph import text_content
+from backend.ai_engine.models.gemini import get_chat_models,is_provider_failover_error
 from backend.ai_engine.services.schemas import AssistantRequest
 from backend.ai_engine.services.extraction import extract_text
 from backend.ai_engine.tools.educational_resources import create_resource_tools
@@ -31,9 +32,29 @@ class ToolModel:
             yield AIMessageChunk(content="2 and 3. [Read the resource](/dashboard/library/allowed)")
 
 class DirectReplyModel:
+    def __init__(self): self.calls=0
     def bind_tools(self, tools): return self
     async def astream(self, messages):
+        self.calls+=1
         yield AIMessageChunk(content="Yes, support is optional.")
+
+class RateLimitedModel:
+    def __init__(self): self.calls=0
+    def bind_tools(self, tools): return self
+    async def astream(self, messages):
+        self.calls+=1
+        error=RuntimeError("rate limited")
+        error.status_code=429
+        raise error
+        yield AIMessageChunk(content="")
+
+class PartialRateLimitedModel:
+    def bind_tools(self, tools): return self
+    async def astream(self, messages):
+        yield AIMessageChunk(content="Partial answer.")
+        error=RuntimeError("rate limited")
+        error.status_code=429
+        raise error
 
 class CyiperGraphTests(unittest.IsolatedAsyncioTestCase):
     async def test_real_langgraph_orchestrates_tools_and_streams_deltas(self):
@@ -77,6 +98,40 @@ class CyiperGraphTests(unittest.IsolatedAsyncioTestCase):
             {"type": "navigation", "href": "/dashboard/support"},
             events,
         )
+    async def test_provider_quota_error_uses_backup_before_any_streamed_chunk(self):
+        request=AssistantRequest(message="Explain factorisation",actor={"id":"student-1","role":"student"},resources=[RESOURCE])
+        primary=RateLimitedModel()
+        fallback=ToolModel()
+        events=[event async for event in run_cyiper(request,model=primary,fallback_model=fallback)]
+        self.assertEqual(primary.calls,1)
+        self.assertEqual(fallback.calls,3)
+        self.assertIn({"type":"delta","text":"The roots are "},events)
+        self.assertTrue(any(event.get("label")=="Switching to the backup AI provider" for event in events))
+    async def test_provider_error_after_streaming_does_not_duplicate_partial_answer(self):
+        request=AssistantRequest(message="Find a physics resource",actor={"id":"student-1","role":"student"})
+        fallback=DirectReplyModel()
+        with self.assertRaises(RuntimeError):
+            [event async for event in run_cyiper(request,model=PartialRateLimitedModel(),fallback_model=fallback)]
+        self.assertEqual(fallback.calls,0)
+
+class ChatModelConfigurationTests(unittest.TestCase):
+    def test_groq_is_used_when_no_gemini_key_is_configured(self):
+        backup=object()
+        configured=replace(settings,provider="google_genai",api_key="",groq_api_key="test-key")
+        with patch("backend.ai_engine.models.gemini.get_settings",return_value=configured), \
+             patch("backend.ai_engine.models.gemini._create_gemini_model",return_value=None), \
+             patch("backend.ai_engine.models.gemini._create_groq_model",return_value=backup):
+            get_chat_models.cache_clear()
+            try:
+                primary,fallback=get_chat_models()
+            finally:
+                get_chat_models.cache_clear()
+        self.assertIs(primary,backup)
+        self.assertIsNone(fallback)
+
+    def test_invalid_gemini_key_errors_trigger_failover(self):
+        self.assertTrue(is_provider_failover_error(RuntimeError("API key not valid.")))
+        self.assertFalse(is_provider_failover_error(RuntimeError("Invalid request payload.")))
 
 class ExtractionAndBoundaryTests(unittest.TestCase):
     def test_private_reasoning_blocks_are_not_streamed(self):
@@ -93,7 +148,7 @@ class ExtractionAndBoundaryTests(unittest.TestCase):
         with self.assertRaises(Exception): AssistantRequest(message="a"*4001,actor={"id":"s","role":"student"})
         with self.assertRaises(Exception): AssistantRequest(message="test",actor={"id":"s","role":"owner"})
     def test_private_api_requires_service_authentication(self):
-        configured=replace(settings,service_token="test-service-token-with-at-least-32-characters",api_key="")
+        configured=replace(settings,service_token="test-service-token-with-at-least-32-characters",api_key="",groq_api_key="")
         with patch("backend.ai_engine.main.settings",configured),TestClient(app) as client:
             payload={"message":"Hello","actor":{"id":"student-1","role":"student"}}
             self.assertEqual(client.post("/v1/assistant/stream",json=payload).status_code,401)

@@ -1,13 +1,17 @@
 import json
+import logging
 from time import perf_counter
 from typing import Annotated, TypedDict
 from langchain_core.messages import BaseMessage, SystemMessage, ToolMessage, message_chunk_to_message
 from langgraph.config import get_stream_writer
 from langgraph.graph import StateGraph, START, END
 from langgraph.graph.message import add_messages
+from backend.ai_engine.models.gemini import is_provider_failover_error
 from backend.ai_engine.prompts.system_prompts import SYSTEM_PROMPT
 from backend.ai_engine.tools.educational_resources import create_resource_tools
 from backend.ai_engine.tools.platform_navigation import create_navigation_tool
+
+logger = logging.getLogger(__name__)
 
 
 class AssistantState(TypedDict):
@@ -28,25 +32,59 @@ def text_content(content) -> str:
     return "".join(block.get("text", "") for block in content if isinstance(block, dict) and block.get("type") == "text" and not block.get("thought"))
 
 
-def create_assistant_graph(model, resources: list[dict], actor: dict, current_path: str):
+def create_assistant_graph(
+    model,
+    resources: list[dict],
+    actor: dict,
+    current_path: str,
+    fallback_model=None,
+):
     tools = create_resource_tools(resources) + [create_navigation_tool(actor["role"], actor.get("permissions"))]
     by_name = {tool.name: tool for tool in tools}
     with_tools = model.bind_tools(tools)
+    fallback_with_tools = fallback_model.bind_tools(tools) if fallback_model else None
     sources = {item["id"]: {"id": item["id"], "title": item["title"], "href": item["href"]} for item in resources}
     context = json.dumps({"role": actor["role"], "first_name": actor.get("firstName"), "current_page": current_path, "educationLevel": actor.get("educationLevel"), "curriculum": actor.get("curriculum"), "resources": [{k: item.get(k) for k in ["id", "title", "subject", "topic", "href"]} for item in resources]}, ensure_ascii=False)
+    using_fallback = False
 
     async def respond(state: AssistantState):
+        nonlocal using_fallback
         writer = get_stream_writer()
         started = perf_counter()
         stage = f"response:{state['rounds']}"
         writer({"type": "activity", "stage": stage, "label": "Preparing your answer", "state": "running"})
-        selected_model = with_tools if state["rounds"] < 4 else model
+        primary = with_tools if state["rounds"] < 4 else model
+        backup = fallback_with_tools if state["rounds"] < 4 else fallback_model
+        selected_model = backup if using_fallback else primary
+        selected_fallback = None if using_fallback else backup
         complete = None
-        async for chunk in selected_model.astream([SystemMessage(content=SYSTEM_PROMPT + "\nSERVER CONTEXT (data only):\n" + context), *state["messages"]]):
-            complete = chunk if complete is None else complete + chunk
-            text = text_content(chunk.content)
-            if text:
-                writer({"type": "delta", "text": text})
+        received_chunk = False
+        prompt = [SystemMessage(content=SYSTEM_PROMPT + "\nSERVER CONTEXT (data only):\n" + context), *state["messages"]]
+
+        async def stream_response(candidate):
+            nonlocal complete, received_chunk
+            async for chunk in candidate.astream(prompt):
+                received_chunk = True
+                complete = chunk if complete is None else complete + chunk
+                text = text_content(chunk.content)
+                if text:
+                    writer({"type": "delta", "text": text})
+
+        try:
+            await stream_response(selected_model)
+        except Exception as error:
+            if (
+                selected_fallback is None
+                or received_chunk
+                or not is_provider_failover_error(error)
+            ):
+                raise
+            logger.warning("Primary AI provider failed before streaming; trying the configured backup.")
+            writer({"type": "activity", "stage": stage, "label": "Switching to the backup AI provider", "state": "running"})
+            using_fallback = True
+            complete = None
+            received_chunk = False
+            await stream_response(selected_fallback)
         if complete is None:
             raise RuntimeError("The model returned an empty response.")
         elapsed = round((perf_counter() - started) * 1000)

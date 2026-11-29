@@ -28,7 +28,7 @@ Vercel's Git integration deploys the imported project. Default Vercel Git deploy
 
 Create a service from this repository, keep root directory `/`, and select configuration file `/backend/ai_engine/railway.toml`. It selects `backend/ai_engine/Dockerfile` and `/health`. Generate a public HTTPS domain so Vercel can reach the engine.
 
-Set `APP_ENV=production`, `AI_ENGINE_HOST=::`, a private `AI_SERVICE_TOKEN` of at least 32 characters, `GEMINI_API_KEY`, the account's enabled `GEMINI_MODEL`, `LLM_PROVIDER=google_genai`, `GEMINI_EMBEDDING_MODEL=gemini-embedding-001` and optionally `AI_MAX_CONCURRENT=4`. The engine reads Railway's injected `PORT`. Its Docker build runs `python -m backend.ai_engine.main --check`; startup runs `python -m backend.ai_engine.main`.
+Set `APP_ENV=production`, `AI_ENGINE_HOST=::`, a private `AI_SERVICE_TOKEN` of at least 32 characters, `GEMINI_API_KEY`, the account's enabled `GEMINI_MODEL`, `LLM_PROVIDER=google_genai`, `GEMINI_EMBEDDING_MODEL=gemini-embedding-001` and optionally `AI_MAX_CONCURRENT=4`. To enable chat failover, also set a server-side `GROQ_API_KEY`; `GROQ_MODEL` defaults to `openai/gpt-oss-20b`. A configured Groq key is used only when Gemini returns an authentication, quota, rate-limit or temporary service error before streaming begins. Gemini remains required for embeddings and transcription. The engine reads Railway's injected `PORT`. Its Docker build runs `python -m backend.ai_engine.main --check`; startup runs `python -m backend.ai_engine.main`.
 
 Only `/health` is public. Assistant, extraction, transcription and embedding endpoints require the service token. Python needs no PostgreSQL, S3 or Google OAuth secret.
 

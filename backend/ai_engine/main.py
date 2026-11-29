@@ -51,15 +51,23 @@ async def bound_request_size(request: Request, call_next):
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "assistant": "Cyiper", "model_configured": bool(settings.api_key), "service_configured": len(settings.service_token) >= 32}
+    return {
+        "status": "ok",
+        "assistant": "Cyiper",
+        "model_configured": bool(settings.api_key or settings.groq_api_key),
+        "gemini_features_configured": bool(settings.api_key),
+        "service_configured": len(settings.service_token) >= 32,
+    }
 
 
 @app.post("/v1/assistant/stream", dependencies=[Depends(authorize)])
 async def assistant(payload: AssistantRequest, request: Request):
     if payload.actor.role == "admin":
         raise HTTPException(403, "The administration chat assistant is reserved for super administrators.")
-    if settings.provider == "google_genai" and not settings.api_key:
-        raise HTTPException(503, "Gemini is not configured. Ask the administrator to set GEMINI_API_KEY in the AI service.")
+    if settings.provider == "google_genai" and not (
+        settings.api_key or settings.groq_api_key
+    ):
+        raise HTTPException(503, "Configure GEMINI_API_KEY or GROQ_API_KEY in the AI service.")
     async def body():
         try:
             await asyncio.wait_for(semaphore.acquire(), timeout=5)
