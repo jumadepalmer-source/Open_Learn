@@ -62,8 +62,9 @@ async def health():
 
 @app.post("/v1/assistant/stream", dependencies=[Depends(authorize)])
 async def assistant(payload: AssistantRequest, request: Request):
-    if payload.actor.role == "admin":
-        raise HTTPException(403, "The administration chat assistant is reserved for super administrators.")
+    if payload.actor.role == "admin" and "resources" not in payload.actor.permissions:
+        raise HTTPException(403, "Atlas is available to staff with resource access.")
+    assistant_name = "Cyiper" if payload.actor.role == "student" else "Atlas"
     if settings.provider == "google_genai" and not (
         settings.api_key or settings.groq_api_key
     ):
@@ -73,7 +74,12 @@ async def assistant(payload: AssistantRequest, request: Request):
             await asyncio.wait_for(semaphore.acquire(), timeout=5)
         except TimeoutError:
             import json
-            yield json.dumps({"type": "error", "code": "busy", "message": "Cyiper is helping other learners. Please try again in a moment."}) + "\n"
+            message = (
+                "Cyiper is helping other learners. Please try again in a moment."
+                if assistant_name == "Cyiper"
+                else "Atlas is assisting another administrator. Please try again in a moment."
+            )
+            yield json.dumps({"type": "error", "code": "busy", "message": message}) + "\n"
             return
         try:
             async for event in stream_answer(payload, request):

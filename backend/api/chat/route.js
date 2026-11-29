@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { requireRole, httpError } from "@backend/lib/auth";
+import { httpError } from "@backend/lib/auth";
+import { requireAssistantUser } from "@backend/lib/assistant-auth";
 import { api, readJson } from "@backend/lib/api";
 import { hit, tooManyAttempts } from "@backend/lib/rateLimit";
 import { assistantResources } from "@backend/lib/assistant-context";
@@ -20,8 +21,9 @@ export const runtime = "nodejs";
 export const maxDuration = 120;
 export const POST = api(async (request) => {
   const started = performance.now();
-  const user = await requireRole("student", "super_admin");
-  const rate = hit(`cyiper:${user.id}`, { max: 30, windowMs: 600000 });
+  const user = await requireAssistantUser();
+  const assistantName = user.role === "student" ? "Cyiper" : "Atlas";
+  const rate = hit(`assistant:${user.id}`, { max: 30, windowMs: 600000 });
   if (!rate.allowed)
     return tooManyAttempts(
       rate.retryAfter,
@@ -41,7 +43,7 @@ export const POST = api(async (request) => {
   if (!process.env.AI_SERVICE_TOKEN || process.env.AI_SERVICE_TOKEN.length < 32)
     throw httpError(
       503,
-      "Cyiper is waiting for its AI service connection. Please try again shortly.",
+      `${assistantName} is waiting for its AI service connection. Please try again shortly.`,
     );
   const conversation = await temporaryConversations.begin(
     user,
@@ -217,7 +219,7 @@ export const POST = api(async (request) => {
               message:
                 typeof event.message === "string"
                   ? event.message.slice(0, 300)
-                  : "Cyiper could not complete this answer.",
+                  : `${assistantName} could not complete this answer.`,
               code: "model_error",
             });
           } else if (event.type === "done") complete = true;
@@ -258,7 +260,7 @@ export const POST = api(async (request) => {
           send({
             type: "error",
             message: failed
-              ? "Cyiper could not finish this response. Please try again shortly."
+              ? `${assistantName} could not finish this response. Please try again shortly.`
               : "This response was stopped. You can try again.",
             code: failed ? "model_error" : "interrupted",
           });
@@ -317,6 +319,7 @@ export const POST = api(async (request) => {
               queueActivityNotification(tx, user.id, "cyiper_replied", {
                 messageId,
                 sessionId: user.sessionId,
+                assistantName,
               }),
             );
             schedulePushDelivery();

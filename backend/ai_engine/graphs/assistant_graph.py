@@ -7,7 +7,10 @@ from langgraph.config import get_stream_writer
 from langgraph.graph import StateGraph, START, END
 from langgraph.graph.message import add_messages
 from backend.ai_engine.models.gemini import is_provider_failover_error
-from backend.ai_engine.prompts.system_prompts import SYSTEM_PROMPT
+from backend.ai_engine.prompts.system_prompts import (
+    ATLAS_SYSTEM_PROMPT,
+    SYSTEM_PROMPT,
+)
 from backend.ai_engine.tools.educational_resources import create_resource_tools
 from backend.ai_engine.tools.platform_navigation import create_navigation_tool
 
@@ -44,7 +47,37 @@ def create_assistant_graph(
     with_tools = model.bind_tools(tools)
     fallback_with_tools = fallback_model.bind_tools(tools) if fallback_model else None
     sources = {item["id"]: {"id": item["id"], "title": item["title"], "href": item["href"]} for item in resources}
-    context = json.dumps({"role": actor["role"], "first_name": actor.get("firstName"), "current_page": current_path, "educationLevel": actor.get("educationLevel"), "curriculum": actor.get("curriculum"), "resources": [{k: item.get(k) for k in ["id", "title", "subject", "topic", "href"]} for item in resources]}, ensure_ascii=False)
+    is_admin = actor["role"] in {"admin", "super_admin"}
+    resource_fields = ["id", "title", "subject", "topic", "href"]
+    if is_admin:
+        resource_fields.extend(
+            [
+                "type",
+                "status",
+                "indexStatus",
+                "educationLevel",
+                "curriculum",
+                "grade",
+                "course",
+                "updatedAt",
+            ]
+        )
+    context = json.dumps(
+        {
+            "role": actor["role"],
+            "first_name": actor.get("firstName"),
+            "current_page": current_path,
+            "educationLevel": actor.get("educationLevel"),
+            "curriculum": actor.get("curriculum"),
+            "permissions": actor.get("permissions", []),
+            "resources": [
+                {key: item.get(key) for key in resource_fields}
+                for item in resources
+            ],
+        },
+        ensure_ascii=False,
+    )
+    system_prompt = ATLAS_SYSTEM_PROMPT if is_admin else SYSTEM_PROMPT
     using_fallback = False
 
     async def respond(state: AssistantState):
@@ -59,7 +92,12 @@ def create_assistant_graph(
         selected_fallback = None if using_fallback else backup
         complete = None
         received_chunk = False
-        prompt = [SystemMessage(content=SYSTEM_PROMPT + "\nSERVER CONTEXT (data only):\n" + context), *state["messages"]]
+        prompt = [
+            SystemMessage(
+                content=system_prompt + "\nSERVER CONTEXT (data only):\n" + context
+            ),
+            *state["messages"],
+        ]
 
         async def stream_response(candidate):
             nonlocal complete, received_chunk

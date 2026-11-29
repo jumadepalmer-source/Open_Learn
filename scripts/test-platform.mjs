@@ -30,6 +30,31 @@ const check = (label) => {
   report.checks.push(label);
   console.log(`PASS ${label}`);
 };
+async function assertAuthLinksUnderlineOnHover(page) {
+  const links = page.locator(
+    ".auth-modern.auth-simple a:not(.auth-form-brand)",
+  );
+  const count = await links.count();
+  assert.ok(count > 0);
+  await page.mouse.move(0, 0);
+  for (let index = 0; index < count; index++) {
+    const link = links.nth(index);
+    assert.equal(
+      await link.evaluate(
+        (element) => getComputedStyle(element).textDecorationLine,
+      ),
+      "none",
+    );
+    await link.hover();
+    assert.ok(
+      (
+        await link.evaluate(
+          (element) => getComputedStyle(element).textDecorationLine,
+        )
+      ).includes("underline"),
+    );
+  }
+}
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function call(
   path,
@@ -956,6 +981,99 @@ try {
   check(
     "administrator login failures use one dismissible Multiplayer-style toast without shifting the form",
   );
+  await page.setViewportSize({ width: 900, height: 900 });
+  const authForm = page.locator(".auth-form");
+  const authFormBox = await authForm.boundingBox();
+  const authHeaderLinks = await authForm
+    .locator(":scope > a")
+    .evaluateAll((links) =>
+      links.map((link) => {
+        const { x, width } = link.getBoundingClientRect();
+        return { x, width };
+      }),
+    );
+  const authHeadingAlignment = await authForm
+    .locator(".login-form > h1, .login-intro")
+    .evaluateAll((elements) =>
+      elements.map((element) => getComputedStyle(element).textAlign),
+    );
+  assert.ok(
+    authHeaderLinks.every(
+      ({ x, width }) =>
+        Math.abs(x - (authFormBox.x + (authFormBox.width - width) / 2)) < 1,
+    ),
+  );
+  assert.deepEqual(authHeadingAlignment, ["center", "center"]);
+  await assertAuthLinksUnderlineOnHover(page);
+  check("administrator sign-in links underline only on hover");
+  check(
+    "administrator sign-in branding, return link, heading and subtitle are centered",
+  );
+  const adminLoginForm = page.locator(".login-form > form");
+  const adminFormBox = await adminLoginForm.boundingBox();
+  const adminInputBoxes = await adminLoginForm
+    .locator(".field .control")
+    .evaluateAll((inputs) =>
+      inputs.map((input) => {
+        const { x, width } = input.getBoundingClientRect();
+        return { x, width };
+      }),
+    );
+  const adminSubmitBox = await adminLoginForm
+    .locator('button[type="submit"]')
+    .boundingBox();
+  assert.ok(
+    adminInputBoxes.every(
+      ({ x, width }) =>
+        Math.abs(width - adminFormBox.width * 0.6) < 1 &&
+        Math.abs(x - (adminFormBox.x + (adminFormBox.width - width) / 2)) < 1,
+    ),
+  );
+  assert.ok(Math.abs(adminSubmitBox.width - adminFormBox.width * 0.6) < 1);
+  assert.ok(
+    Math.abs(
+      adminSubmitBox.x -
+        (adminFormBox.x + (adminFormBox.width - adminSubmitBox.width) / 2),
+    ) < 1,
+  );
+  check(
+    "administrator inputs and submit button are centered and 40% narrower at medium width",
+  );
+  await page.goto(base + "/student/login", { waitUntil: "networkidle" });
+  await assertAuthLinksUnderlineOnHover(page);
+  check("student sign-in links underline only on hover");
+  const studentLogin = page.locator(".login-form-student");
+  const studentLoginBox = await studentLogin.boundingBox();
+  const studentCopyBoxes = await studentLogin
+    .locator(
+      ":scope > .login-intro, .login-mode-panel > h2, .login-mode-panel > p:first-of-type",
+    )
+    .evaluateAll((elements) =>
+      elements.map((element) => {
+        const { x, width } = element.getBoundingClientRect();
+        return { x, width };
+      }),
+    );
+  assert.equal(studentCopyBoxes.length, 3);
+  assert.ok(
+    studentCopyBoxes.every(
+      ({ x, width }) =>
+        Math.abs(width - studentLoginBox.width * 0.8) < 1 &&
+        Math.abs(
+          x - (studentLoginBox.x + (studentLoginBox.width - width) / 2),
+        ) < 1,
+    ),
+  );
+  check("student sign-in copy is 20% narrower and centered at medium width");
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobileStudentLoginBox = await studentLogin.boundingBox();
+  const mobileIntroBox = await studentLogin
+    .locator(":scope > .login-intro")
+    .boundingBox();
+  assert.ok(Math.abs(mobileIntroBox.width - mobileStudentLoginBox.width) < 1);
+  check("student sign-in copy retains its full mobile width");
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(base + "/admin/login", { waitUntil: "networkidle" });
   await page.route("**/api/auth/login", async (route) => {
     await sleep(500);
     await route.continue();
@@ -971,6 +1089,45 @@ try {
   await screenshot(page, "administrator-loading-button");
   await page.waitForURL("**/dashboard");
   await page.unroute("**/api/auth/login");
+  await page.getByRole("button", { name: "Ask Atlas", exact: true }).click();
+  const atlasDialog = page.getByRole("dialog", { name: "Atlas chat" });
+  await atlasDialog.waitFor();
+  await atlasDialog
+    .getByText("Your administration assistant", { exact: true })
+    .waitFor();
+  const atlasModelBounds = await atlasDialog
+    .locator(".atlas-model")
+    .boundingBox();
+  const promptButtonBounds = await atlasDialog
+    .getByRole("button", { name: "Prompts", exact: true })
+    .boundingBox();
+  assert.ok(atlasModelBounds.x < promptButtonBounds.x);
+  await atlasDialog
+    .getByRole("button", { name: "Prompts", exact: true })
+    .click();
+  await atlasDialog
+    .getByRole("menuitem", { name: "Show me the drafts I can manage" })
+    .waitFor();
+  await atlasDialog.getByRole("button", { name: "Close chat" }).click();
+  const compactAdminButton = page.locator(".admin-shell .btn:visible").first();
+  await compactAdminButton.waitFor();
+  assert.equal(
+    await compactAdminButton.evaluate(
+      (element) => getComputedStyle(element).minHeight,
+    ),
+    "36px",
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.equal(
+    await compactAdminButton.evaluate(
+      (element) => getComputedStyle(element).minHeight,
+    ),
+    "40px",
+  );
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  check(
+    "resource-authorized staff receive Atlas, admin prompts and left-side badge; admin controls retain mobile touch targets",
+  );
   await page
     .getByRole("link", { name: "Manage resources", exact: true })
     .click();

@@ -56,7 +56,12 @@ function Shell({ children }) {
   const aiButton = useRef(null);
   const wasOpen = useRef(open);
   const staff = ["admin", "super_admin"].includes(user.role);
-  const assistant = assistantFor(user);
+  const requestedAssistant = assistantFor(user);
+  const assistant =
+    requestedAssistant?.kind !== "administration" ||
+    hasPermission(user, "resources")
+      ? requestedAssistant
+      : null;
   useEffect(() => {
     if (
       [
@@ -136,7 +141,7 @@ function Shell({ children }) {
       : []),
   ];
   return (
-    <div className="app-shell">
+    <div className={staff ? "app-shell admin-shell" : "app-shell"}>
       <header className="app-header">
         <div className="page-gutter flex items-center justify-between gap-3 py-3">
           <Link href="/dashboard" aria-label="OpenLearn dashboard">
@@ -170,15 +175,23 @@ function Shell({ children }) {
                 type="button"
                 className="ask-ai-button navbar-action"
                 onClick={() => toggle()}
-                aria-label={staff ? "Ask Atlas" : "Ask AI"}
+                aria-label={
+                  assistant.kind === "administration"
+                    ? `Ask ${assistant.name}`
+                    : "Ask AI"
+                }
                 aria-expanded={open}
                 aria-pressed={open}
                 aria-controls="cyiper-panel"
                 aria-keyshortcuts="Alt+I"
-                title={`Ask ${assistant.name} (Alt + I)`}
+                title={
+                  assistant.kind === "administration"
+                    ? `Ask ${assistant.name} (Alt + I)`
+                    : "Ask AI (Alt + I)"
+                }
               >
                 <AskAiMark />
-                <span>{staff ? "Ask Atlas" : "Ask AI"}</span>
+                <span>Ask {assistant.name}</span>
               </button>
             )}
             <InstallAppButton className="navbar-pwa-status" />
@@ -293,7 +306,9 @@ function Shell({ children }) {
       <div
         className={`page-gutter app-body ${assistant && open ? "assistant-open" : ""}`}
       >
-        {assistant && open && <CyiperPanel onClose={() => toggle(false)} />}
+        {assistant && open && (
+          <CyiperPanel assistant={assistant} onClose={() => toggle(false)} />
+        )}
         <main
           id="main-content"
           className="workspace-main scrollbar-thin"

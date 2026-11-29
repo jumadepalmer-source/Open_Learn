@@ -113,7 +113,7 @@ export default function StaffDashboard() {
       {hasPermission(user, "reports") && (
         <DashboardStats stats={data.stats} staff />
       )}
-      {user.role === "super_admin" && (
+      {hasPermission(user, "resources") && (
         <div className="staff-assistant-intro">
           <span>
             <ShieldCheck size={22} />
@@ -121,16 +121,14 @@ export default function StaffDashboard() {
           <div>
             <h2>A little help with administration.</h2>
             <p>
-              Atlas can prepare replies, organize resource changes and help you
-              review actions before they’re applied.
+              Atlas can review authorized resources, help prepare learning
+              content, and guide you through changes before you apply them.
             </p>
           </div>
           <button
             className="btn btn-secondary"
             onClick={() =>
-              ask(
-                "Help me review the administration tasks that need attention.",
-              )
+              ask("Help me review my authorized resources and drafts.")
             }
           >
             <Sparkles size={16} />

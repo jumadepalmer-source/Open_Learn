@@ -134,6 +134,33 @@ test("shared execution leases reject overlapping requests and logout cannot resu
     status: 401,
   });
 });
+test("shared Atlas and Cyiper histories remain separate for one authenticated session", async () => {
+  const f = fixture();
+  const student = { ...f.user, role: "student" };
+  const admin = { ...f.user, role: "super_admin" };
+  const studentChat = await f.first.begin(
+    student,
+    null,
+    "Find a learning resource",
+  );
+  await f.first.finish(student, studentChat.id, studentChat.leaseId, {
+    content: "A student-focused answer",
+    status: "complete",
+  });
+  assert.deepEqual(await f.second.list(admin), []);
+  await assert.rejects(f.second.get(admin, studentChat.id), { status: 404 });
+  const adminChat = await f.second.begin(
+    admin,
+    null,
+    "Review my resource drafts",
+  );
+  await f.second.finish(admin, adminChat.id, adminChat.leaseId, {
+    content: "An administrator-focused answer",
+    status: "complete",
+  });
+  assert.equal((await f.first.list(student)).length, 1);
+  assert.equal((await f.second.list(admin)).length, 1);
+});
 test("shared memory expires, rejects old account versions and permits a newly authenticated session", async () => {
   const f = fixture(),
     active = await f.first.begin(f.user, null, "Question");

@@ -4,8 +4,12 @@ import { callKnowledge } from "./knowledge.js";
 const pgArray = (items) =>
   `{${items.map((item) => JSON.stringify(item)).join(",")}}`;
 export async function assistantResources(user, message, currentPath, signal) {
-  const scope = resourceScope(user),
-    match = /^\/dashboard\/library\/([^/?#]+)$/.exec(currentPath);
+  const scope = resourceScope(user);
+  const match =
+    /^\/dashboard\/library\/([^/?#]+)$/.exec(currentPath) ||
+    (user.role !== "student"
+      ? /^\/dashboard\/admin\/resources\/([^/?#]+)\/edit$/.exec(currentPath)
+      : null);
   const selected = match
     ? await accessibleResource(user, decodeURIComponent(match[1]))
     : null;
@@ -166,11 +170,20 @@ export async function assistantResources(user, message, currentPath, signal) {
       subject: resource.subject.name,
       topic: resource.topic,
       type: resource.type,
+      status: resource.status,
       fileName: resource.fileName,
       mimeType: resource.mimeType,
       fileSize: resource.fileSize,
       educationLevel: resource.educationLevel,
-      href: `/dashboard/library/${resource.id}`,
+      curriculum: resource.curriculum,
+      grade: resource.grade,
+      course: resource.course,
+      indexStatus: resource.indexStatus,
+      updatedAt: resource.updatedAt.toISOString(),
+      href:
+        user.role === "student"
+          ? `/dashboard/library/${resource.id}`
+          : `/dashboard/admin/resources/${resource.id}/edit`,
       text,
       citations,
       retrieval: vector ? "semantic_and_text" : "text",

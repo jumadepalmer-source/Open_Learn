@@ -3,6 +3,10 @@ export const replyReference = (id) =>
   createHash("sha256").update(id).digest("hex");
 const error = (status, message) =>
   Object.assign(new Error(message), { status });
+const assistantFor = (user) =>
+  user.role === "admin" || user.role === "super_admin" ? "atlas" : "cyiper";
+const belongsToAssistant = (conversation, user) =>
+  (conversation.assistant || "cyiper") === assistantFor(user);
 export class TemporaryConversationStore {
   constructor({
     clock = Date.now,
@@ -57,12 +61,13 @@ export class TemporaryConversationStore {
   }
   list(user) {
     return [...this.bucket(user).conversations.values()]
+      .filter((conversation) => belongsToAssistant(conversation, user))
       .map(({ id, title, updatedAt }) => ({ id, title, updatedAt }))
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }
   get(user, id) {
     const conversation = this.bucket(user, false)?.conversations.get(id);
-    if (!conversation)
+    if (!conversation || !belongsToAssistant(conversation, user))
       throw error(
         404,
         "This temporary conversation is unavailable. Start a new chat.",
@@ -82,6 +87,7 @@ export class TemporaryConversationStore {
       throw error(404, "This temporary response is no longer available.");
     const bucket = this.bucket(user, false);
     for (const conversation of bucket?.conversations.values() || []) {
+      if (!belongsToAssistant(conversation, user)) continue;
       const message = conversation.messages.find(
         (item) =>
           item.role === "assistant" &&
@@ -102,7 +108,7 @@ export class TemporaryConversationStore {
   begin(user, id, message) {
     const bucket = this.bucket(user);
     let conversation = id ? bucket.conversations.get(id) : null;
-    if (id && !conversation)
+    if (id && (!conversation || !belongsToAssistant(conversation, user)))
       throw error(
         404,
         "This temporary conversation is unavailable. Start a new chat.",
@@ -118,6 +124,7 @@ export class TemporaryConversationStore {
       const now = new Date(this.clock()).toISOString();
       conversation = {
         id: randomUUID(),
+        assistant: assistantFor(user),
         title: message.slice(0, 70),
         createdAt: now,
         updatedAt: now,
@@ -149,7 +156,11 @@ export class TemporaryConversationStore {
   }
   attach(user, id, leaseId, abort) {
     const conversation = this.bucket(user, false)?.conversations.get(id);
-    if (!conversation || conversation.leaseId !== leaseId) {
+    if (
+      !conversation ||
+      !belongsToAssistant(conversation, user) ||
+      conversation.leaseId !== leaseId
+    ) {
       abort.abort();
       return false;
     }
@@ -159,7 +170,12 @@ export class TemporaryConversationStore {
   finish(user, id, leaseId, message) {
     const bucket = this.bucket(user, false),
       conversation = bucket?.conversations.get(id);
-    if (!conversation || conversation.leaseId !== leaseId) return null;
+    if (
+      !conversation ||
+      !belongsToAssistant(conversation, user) ||
+      conversation.leaseId !== leaseId
+    )
+      return null;
     const record = {
       id: randomUUID(),
       role: "assistant",
@@ -212,7 +228,8 @@ export class TemporaryConversationStore {
   remove(user, id) {
     const bucket = this.bucket(user, false);
     const conversation = bucket?.conversations.get(id);
-    if (!conversation) throw error(404, "Conversation not found.");
+    if (!conversation || !belongsToAssistant(conversation, user))
+      throw error(404, "Conversation not found.");
     if (conversation.leaseId && conversation.leaseUntil > this.clock())
       throw error(
         409,
@@ -223,13 +240,17 @@ export class TemporaryConversationStore {
   clear(user) {
     const bucket = this.bucket(user, false);
     if (!bucket) return;
-    for (const conversation of bucket.conversations.values())
+    const conversations = [...bucket.conversations.values()].filter((item) =>
+      belongsToAssistant(item, user),
+    );
+    for (const conversation of conversations)
       if (conversation.leaseId && conversation.leaseUntil > this.clock())
         throw error(
           409,
           "Stop the current response before clearing your chats.",
         );
-    bucket.conversations.clear();
+    for (const conversation of conversations)
+      bucket.conversations.delete(conversation.id);
   }
   purgeSession(userId, sessionId) {
     if (sessionId) this.clearBucket(`${userId}:${sessionId}`);

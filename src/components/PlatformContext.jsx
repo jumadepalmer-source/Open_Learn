@@ -11,6 +11,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { apiFetch } from "@/lib/client";
 import { createTextStream } from "@/lib/streamed-text";
 import { sessionSourceId } from "@/lib/session-channel.mjs";
+import { assistantFor } from "@shared/assistant-personas.mjs";
 import { useToast } from "./ui";
 const PlatformContext = createContext(null);
 export const usePlatform = () => useContext(PlatformContext);
@@ -50,6 +51,7 @@ export function PlatformProvider({ initialUser, children }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const toast = useToast();
+  const assistantName = assistantFor(user)?.name || "assistant";
   useEffect(() => {
     try {
       const view = localStorage.getItem("openlearn:library-view");
@@ -276,7 +278,7 @@ export function PlatformProvider({ initialUser, children }) {
       if (!response.ok) {
         const error = await response.json();
         if (error.conversationId) setConversationId(error.conversationId);
-        throw new Error(error.error || "Cyiper could not respond.");
+        throw new Error(error.error || `${assistantName} could not respond.`);
       }
       if (!response.body)
         throw new Error("Streaming is unavailable. Please try again.");
@@ -340,14 +342,17 @@ export function PlatformProvider({ initialUser, children }) {
         throw new DOMException("Stopped", "AbortError");
     } catch (error) {
       if (controller.signal.aborted) {
-        toast.info("Cyiper’s response was stopped.");
+        toast.info(`${assistantName}’s response was stopped.`);
         patch({ notice: "Response stopped.", retry: true });
       } else {
         toast.error(
-          error.message || "Could not reach Cyiper. Please try again.",
+          error.message ||
+            `Could not reach ${assistantName}. Please try again.`,
         );
         patch({
-          error: error.message || "Could not reach Cyiper. Please try again.",
+          error:
+            error.message ||
+            `Could not reach ${assistantName}. Please try again.`,
           retry: true,
         });
       }

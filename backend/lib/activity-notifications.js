@@ -6,7 +6,14 @@ const fingerprint = (value) =>
 
 export function activityEvent(
   kind,
-  { sessionId, resource, messageId, feedbackId, now = Date.now() } = {},
+  {
+    sessionId,
+    resource,
+    messageId,
+    assistantName,
+    feedbackId,
+    now = Date.now(),
+  } = {},
 ) {
   switch (kind) {
     case "signed_in":
@@ -49,7 +56,7 @@ export function activityEvent(
       return {
         key: `cyiper:reply:${fingerprint(messageId)}`,
         category: "cyiper",
-        title: "Cyiper has replied",
+        title: `${assistantName || "Cyiper"} has replied`,
         body: "Your assistant’s response is ready in your current learning session.",
         href: `/dashboard?assistant=open&reply=${fingerprint(messageId)}`,
       };

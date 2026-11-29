@@ -22,11 +22,34 @@
 .auth-simple .auth-form-brand {
   display: flex;
   width: max-content;
+  margin-inline: auto;
   margin-bottom: 24px;
+}
+.auth-modern.auth-simple .auth-form > a:not(.auth-form-brand) {
+  display: block;
+  width: max-content;
+  margin-inline: auto;
+  text-align: center;
+}
+.auth-modern.auth-simple .login-form > h1,
+.auth-modern.auth-simple .login-intro {
+  text-align: center;
 }
 .auth-simple .login-mode-panel,
 .auth-simple .login-form > form {
   margin-top: 24px;
+}
+.auth-modern.auth-simple .login-mode-panel > h2,
+.auth-modern.auth-simple .login-mode-panel > p:first-of-type {
+  text-align: center;
+}
+.auth-modern.auth-simple a:not(.auth-form-brand) {
+  text-decoration: none;
+}
+.auth-modern.auth-simple a:not(.auth-form-brand):hover,
+.auth-modern.auth-simple a:not(.auth-form-brand):focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .auth-modern.auth-simple .login-account-note {
   padding: 0;
@@ -211,6 +234,26 @@
 .auth-modern > footer {
   font-size: 13px;
   line-height: 22px;
+}
+@media (min-width: 768px) {
+  .auth-modern.auth-simple .login-form > form > * {
+    width: 60%;
+    margin-inline: auto;
+  }
+  .auth-modern.auth-simple .login-form > form > .btn {
+    display: flex;
+  }
+}
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .auth-modern.auth-simple .login-form-student > .login-intro,
+  .auth-modern.auth-simple .login-form-student .login-mode-panel > h2,
+  .auth-modern.auth-simple
+    .login-form-student
+    .login-mode-panel
+    > p:first-of-type {
+    width: 80%;
+    margin-inline: auto;
+  }
 }
 @media (max-width: 1050px) {
   .auth-modern .auth-main {

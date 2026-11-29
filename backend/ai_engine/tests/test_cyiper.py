@@ -38,6 +38,12 @@ class DirectReplyModel:
         self.calls+=1
         yield AIMessageChunk(content="Yes, support is optional.")
 
+class PromptCaptureModel:
+    def bind_tools(self, tools): return self
+    async def astream(self, messages):
+        self.messages=messages
+        yield AIMessageChunk(content="I can help review this resource.")
+
 class RateLimitedModel:
     def __init__(self): self.calls=0
     def bind_tools(self, tools): return self
@@ -71,6 +77,24 @@ class CyiperGraphTests(unittest.IsolatedAsyncioTestCase):
         search,read=create_resource_tools([RESOURCE])
         self.assertIn("error",await read.ainvoke({"resource_id":"private-draft"}))
         self.assertEqual((await search.ainvoke({"query":"factorisation"}))[0]["id"],"allowed")
+    async def test_admin_can_filter_authorized_resource_snapshot_by_status(self):
+        draft={**RESOURCE,"id":"draft-id","status":"draft"}
+        search,_=create_resource_tools([RESOURCE,draft])
+        result=await search.ainvoke({"query":"quadratic","status":"draft"})
+        self.assertEqual([item["id"] for item in result],["draft-id"])
+    async def test_admin_prompt_is_atlas_specific_and_includes_resource_management_context(self):
+        request=AssistantRequest(
+            message="Review this draft",
+            actor={"id":"admin-1","role":"super_admin","permissions":["resources"]},
+            resources=[{**RESOURCE,"status":"draft","indexStatus":"ready"}],
+        )
+        model=PromptCaptureModel()
+        [event async for event in run_cyiper(request,model=model)]
+        system_message=model.messages[0].content
+        self.assertIn("You are Atlas",system_message)
+        self.assertIn('"status": "draft"',system_message)
+        self.assertIn("You cannot create, edit, publish, archive or",system_message)
+        self.assertNotIn("You are Cyiper",system_message)
     async def test_student_navigation_excludes_administration(self):
         result=await create_navigation_tool("student").ainvoke({"destination":"users"})
         self.assertNotIn("href",result)
@@ -148,12 +172,16 @@ class ExtractionAndBoundaryTests(unittest.TestCase):
         with self.assertRaises(Exception): AssistantRequest(message="a"*4001,actor={"id":"s","role":"student"})
         with self.assertRaises(Exception): AssistantRequest(message="test",actor={"id":"s","role":"owner"})
     def test_private_api_requires_service_authentication(self):
-        configured=replace(settings,service_token="test-service-token-with-at-least-32-characters",api_key="",groq_api_key="")
+        configured=replace(settings,provider="google_genai",service_token="test-service-token-with-at-least-32-characters",api_key="",groq_api_key="")
         with patch("backend.ai_engine.main.settings",configured),TestClient(app) as client:
             payload={"message":"Hello","actor":{"id":"student-1","role":"student"}}
             self.assertEqual(client.post("/v1/assistant/stream",json=payload).status_code,401)
             response=client.post("/v1/assistant/stream",json=payload,headers={"Authorization":f"Bearer {configured.service_token}"})
             self.assertEqual(response.status_code,503)
+            admin_payload={"message":"Review drafts","actor":{"id":"admin-1","role":"admin","permissions":["resources"]}}
+            denied_payload={"message":"Review drafts","actor":{"id":"admin-2","role":"admin","permissions":[]}}
+            self.assertEqual(client.post("/v1/assistant/stream",json=denied_payload,headers={"Authorization":f"Bearer {configured.service_token}"}).status_code,403)
+            self.assertEqual(client.post("/v1/assistant/stream",json=admin_payload,headers={"Authorization":f"Bearer {configured.service_token}"}).status_code,503)
             self.assertEqual(client.get("/docs").status_code,404)
             health=client.get("/health").json()
             self.assertNotIn(configured.service_token,json.dumps(health))

@@ -76,3 +76,35 @@ test("a notification resolves its exact completed response only within the origi
   store.purgeSession(user.id, user.sessionId);
   assert.throws(() => store.response(user, reference), { status: 404 });
 });
+test("Atlas and Cyiper conversations stay isolated for the same login session", () => {
+  const store = new TemporaryConversationStore();
+  const student = {
+      id: "shared-user",
+      sessionId: "shared-session",
+      role: "student",
+    },
+    admin = { ...student, role: "super_admin" };
+  const cyiper = store.begin(student, null, "Find a learning resource");
+  const cyiperAnswer = store.finish(student, cyiper.id, cyiper.leaseId, {
+    content: "A student-focused answer",
+    status: "complete",
+  });
+  assert.equal(store.list(admin).length, 0);
+  assert.throws(() => store.get(admin, cyiper.id), { status: 404 });
+  assert.throws(() => store.response(admin, replyReference(cyiperAnswer)), {
+    status: 404,
+  });
+  const atlas = store.begin(admin, null, "Review my resource drafts");
+  store.finish(admin, atlas.id, atlas.leaseId, {
+    content: "An administrator-focused answer",
+    status: "complete",
+  });
+  assert.equal(store.list(student).length, 1);
+  assert.equal(store.list(admin).length, 1);
+  store.clear(admin);
+  assert.equal(store.list(admin).length, 0);
+  assert.equal(
+    store.get(student, cyiper.id).messages[1].content,
+    "A student-focused answer",
+  );
+});

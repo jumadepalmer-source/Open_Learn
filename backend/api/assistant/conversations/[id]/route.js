@@ -1,8 +1,8 @@
 import { temporaryConversations } from "@backend/lib/conversation-store";
-import { requireRole } from "@backend/lib/auth";
+import { requireAssistantUser } from "@backend/lib/assistant-auth";
 import { api, privateJson } from "@backend/lib/api";
 export const GET = api(async (_, { params }) => {
-  const user = await requireRole("student", "super_admin");
+  const user = await requireAssistantUser();
   const conversation = await temporaryConversations.get(
     user,
     (await params).id,
@@ -10,7 +10,7 @@ export const GET = api(async (_, { params }) => {
   return privateJson({ conversation });
 });
 export const DELETE = api(async (_, { params }) => {
-  const user = await requireRole("student", "super_admin");
+  const user = await requireAssistantUser();
   await temporaryConversations.remove(user, (await params).id);
   return Response.json({ ok: true });
 });

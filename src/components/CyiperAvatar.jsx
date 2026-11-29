@@ -1,5 +1,6 @@
 "use client";
 import { useId } from "react";
+import { Bot } from "lucide-react";
 export function CyiperMark({ size = 22 }) {
   return (
     <svg
@@ -41,6 +42,16 @@ export function CyiperAvatar({ small = false }) {
       className={`cyiper-avatar ${small ? "cyiper-avatar-small" : ""}`}
     >
       <CyiperMark size={small ? 17 : 24} />
+    </span>
+  );
+}
+export function AtlasAvatar({ small = false }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`atlas-avatar ${small ? "atlas-avatar-small" : ""}`}
+    >
+      <Bot size={small ? 15 : 21} strokeWidth={1.8} />
     </span>
   );
 }

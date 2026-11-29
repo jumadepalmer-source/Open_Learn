@@ -28,7 +28,7 @@ import {
   PanelTop,
 } from "lucide-react";
 import { usePlatform } from "./PlatformContext";
-import { CyiperAvatar } from "./CyiperAvatar";
+import { AtlasAvatar, CyiperAvatar } from "./CyiperAvatar";
 import { Modal, Button, useToast } from "./ui";
 import RichText from "./RichText";
 import UserAvatar from "./UserAvatar";
@@ -36,6 +36,13 @@ import VoiceDictation from "./VoiceDictation";
 import FileTypeIcon from "./FileTypeIcon";
 import { fileTypeInfo } from "@shared/file-types.mjs";
 import { resourceLinkKey, unlinkedSources } from "@shared/assistant-links.mjs";
+function AssistantAvatar({ assistant, small = false }) {
+  return assistant.kind === "administration" ? (
+    <AtlasAvatar small={small} />
+  ) : (
+    <CyiperAvatar small={small} />
+  );
+}
 
 function UserMessage({ message, user, onEdit }) {
   const [copied, setCopied] = useState(false);
@@ -80,13 +87,6 @@ function UserMessage({ message, user, onEdit }) {
   );
 }
 
-const PROMPTS = [
-  "Help me find a resource in the library",
-  "How do I open and download a learning resource?",
-  "Where can I find my recently opened resources?",
-  "How do I save a resource for later?",
-  "How do I send feedback to my administrators?",
-];
 function Activity({ message }) {
   const activities = (message.activities || []).filter(
     (item) => item.stage !== "response",
@@ -143,7 +143,7 @@ function Activity({ message }) {
   );
 }
 
-function Answer({ message, retry }) {
+function Answer({ message, retry, assistant }) {
   const toast = useToast();
   const { toggle } = usePlatform();
   const navigate = useCallback(() => {
@@ -166,14 +166,14 @@ function Answer({ message, retry }) {
   );
   return (
     <article
-      className="cyiper-message-enter"
+      className={`cyiper-message-enter ${assistant.kind === "administration" ? "atlas-answer" : ""}`}
       aria-busy={Boolean(message.pending)}
       data-response-id={message.serverId || message.id}
       tabIndex={-1}
     >
       <div className="cyiper-message-identity">
-        <CyiperAvatar small />
-        <span>Cyiper</span>
+        <AssistantAvatar assistant={assistant} small />
+        <span>{assistant.name}</span>
       </div>
       <Activity message={message} />
       {message.content && (
@@ -295,7 +295,7 @@ function Answer({ message, retry }) {
   );
 }
 
-export default function CyiperPanel({ onClose }) {
+export default function CyiperPanel({ assistant, onClose }) {
   const reduced = useReducedMotion();
   const {
     user,
@@ -336,15 +336,18 @@ export default function CyiperPanel({ onClose }) {
     "New chat";
   const context = /\/library\/[^/]+$/.test(pathname)
     ? "Current learning resource"
-    : pathname.includes("admin")
-      ? "Content administration"
+    : assistant.kind === "administration"
+      ? "Resource management"
       : "Your learning platform";
-  const suggestions = ["admin", "super_admin"].includes(user.role)
-    ? [
-        "How do I upload and publish a learning resource?",
-        ...PROMPTS.slice(0, 4),
-      ]
-    : PROMPTS;
+  const suggestions = assistant.prompts;
+  const placeholders =
+    assistant.kind === "administration"
+      ? ["Ask Atlas to review your resources", ...suggestions.slice(0, 2)]
+      : [
+          "What can I help you with today?",
+          "Help me find a learning resource",
+          "Show me around OpenLearn",
+        ];
   useEffect(() => {
     const media = window.matchMedia("(max-width:1023px)");
     const update = () => {
@@ -502,7 +505,7 @@ export default function CyiperPanel({ onClose }) {
       ref={panel}
       role="dialog"
       aria-modal={mobile || undefined}
-      aria-label="Cyiper chat"
+      aria-label={`${assistant.name} chat`}
       className="cyiper-panel"
       style={
         mobile && viewport
@@ -606,7 +609,7 @@ export default function CyiperPanel({ onClose }) {
           <button
             className="icon-button"
             disabled={busy}
-            aria-label="New Cyiper chat"
+            aria-label={`New ${assistant.name} chat`}
             title="New chat"
             onClick={() => {
               newChat();
@@ -618,7 +621,7 @@ export default function CyiperPanel({ onClose }) {
           <button
             className="icon-button"
             aria-label="Close chat"
-            title="Close Cyiper"
+            title={`Close ${assistant.name}`}
             onClick={onClose}
           >
             <ChevronsLeft size={16} />
@@ -626,9 +629,9 @@ export default function CyiperPanel({ onClose }) {
         </div>
       </header>
       <div className="cyiper-identity">
-        <CyiperAvatar small />
-        <span>Cyiper</span>
-        <small>Your platform assistant</small>
+        <AssistantAvatar assistant={assistant} small />
+        <span>{assistant.name}</span>
+        <small>{assistant.description}</small>
       </div>
       <div className="cyiper-scroll-host">
         <div
@@ -660,36 +663,51 @@ export default function CyiperPanel({ onClose }) {
               </div>
               <div className="cyiper-welcome-content">
                 <div className="flex items-center justify-center gap-2.5">
-                  <CyiperAvatar />
+                  <AssistantAvatar assistant={assistant} />
                   <span className="text-[28px] font-semibold tracking-[-0.05em]">
-                    Cyiper
+                    {assistant.name}
                   </span>
                 </div>
                 <h2>
-                  Your platform.
-                  <br />A little clearer.
+                  {assistant.kind === "administration" ? (
+                    <>
+                      Your resources.
+                      <br />
+                      In good order.
+                    </>
+                  ) : (
+                    <>
+                      Your platform.
+                      <br />A little clearer.
+                    </>
+                  )}
                 </h2>
                 <p>
-                  Hi {user.name.split(" ")[0]}! Find your way around OpenLearn,
-                  locate a resource, or get a hand with the page you're on.
+                  {assistant.kind === "administration"
+                    ? `Hi ${user.name.split(" ")[0]}! I can review resources you’re authorized to manage, help prepare learning content, and guide you through the admin workspace. You approve and apply every change.`
+                    : `Hi ${user.name.split(" ")[0]}! Find your way around OpenLearn, locate a resource, or get a hand with the page you're on.`}
                 </p>
                 <button
                   className="cyiper-welcome-button"
                   onClick={() => {
                     nearBottom.current = true;
                     send(
-                      "Help me discover the learning resources available to me.",
+                      assistant.kind === "administration"
+                        ? "Help me review my authorized resources and drafts."
+                        : "Help me discover the learning resources available to me.",
                     );
                   }}
                 >
-                  Explore my learning resources
+                  {assistant.kind === "administration"
+                    ? "Review my resources"
+                    : "Explore my learning resources"}
                 </button>
               </div>
             </div>
           ) : (
             <div
               role="log"
-              aria-label="Cyiper conversation"
+              aria-label={`${assistant.name} conversation`}
               aria-live="polite"
               aria-relevant="additions"
               className="cyiper-messages"
@@ -706,6 +724,7 @@ export default function CyiperPanel({ onClose }) {
                   <Answer
                     key={message.id}
                     message={message}
+                    assistant={assistant}
                     retry={(prompt) => {
                       nearBottom.current = true;
                       send(prompt);
@@ -735,7 +754,11 @@ export default function CyiperPanel({ onClose }) {
       <footer className="cyiper-footer">
         <div className="cyiper-context">
           <div>
-            <span>OpenLearn assistant</span>
+            <span>
+              {assistant.kind === "administration"
+                ? `${assistant.name} · OpenLearn assistant`
+                : "OpenLearn assistant"}
+            </span>
             <span className="cyiper-context-label">
               <BookOpen size={12} />
               {context}
@@ -766,13 +789,19 @@ export default function CyiperPanel({ onClose }) {
             <span>OpenLearn</span>
           </div>
           <label htmlFor="cyiper-input" className="sr-only">
-            Message Cyiper
+            Message {assistant.name}
           </label>
           <div className="cyiper-input-host">
             <textarea
               id="cyiper-input"
               ref={textarea}
-              placeholder={focused ? "What can I help you with today?" : ""}
+              placeholder={
+                focused
+                  ? assistant.kind === "administration"
+                    ? `Ask ${assistant.name} for help`
+                    : "What can I help you with today?"
+                  : ""
+              }
               rows={2}
               aria-describedby="cyiper-message-limit"
               onFocus={() => setFocused(true)}
@@ -797,69 +826,75 @@ export default function CyiperPanel({ onClose }) {
                 className="cyiper-placeholder"
                 aria-hidden="true"
               >
-                {
-                  [
-                    "What can I help you with today?",
-                    "Help me find a learning resource",
-                    "Show me around OpenLearn",
-                  ][placeholderIndex]
-                }
+                {placeholders[placeholderIndex]}
               </span>
             )}
           </div>
           <div className="cyiper-composer-tools">
-            <div className="cyiper-menu-host flex items-center">
-              <button
-                type="button"
-                className="cyiper-prompt-button"
-                aria-haspopup="menu"
-                aria-expanded={menu === "prompts"}
-                onClick={() => setMenu(menu === "prompts" ? null : "prompts")}
-              >
-                <BookOpen size={14} />
-                <span>Prompts</span>
-              </button>
-              {menu === "prompts" && (
-                <div
-                  className="dropdown cyiper-prompts"
-                  role="menu"
-                  data-menu="prompts"
-                  onKeyDown={menuKeys}
-                >
-                  <p className="dropdown-label">Try asking Cyiper</p>
-                  {suggestions.map((prompt) => (
-                    <button
-                      role="menuitem"
-                      type="button"
-                      key={prompt}
-                      onClick={() => choose(prompt)}
-                    >
-                      {prompt}
-                    </button>
-                  ))}
-                </div>
+            <div className="flex items-center gap-2">
+              {assistant.kind === "administration" && (
+                <span className="cyiper-model atlas-model">
+                  <AssistantAvatar assistant={assistant} small />
+                  Atlas
+                </span>
               )}
-              {voiceAvailable && (
+              <div className="cyiper-menu-host flex items-center">
                 <button
                   type="button"
-                  className={`icon-button ${voiceOpen ? "text-accent" : ""}`}
-                  aria-label="Start voice input"
-                  aria-expanded={voiceOpen}
-                  disabled={voiceOpen || busy}
-                  onClick={() => {
-                    setMenu(null);
-                    setVoiceOpen(true);
-                  }}
+                  className="cyiper-prompt-button"
+                  aria-haspopup="menu"
+                  aria-expanded={menu === "prompts"}
+                  onClick={() => setMenu(menu === "prompts" ? null : "prompts")}
                 >
-                  <Mic size={15} />
+                  <BookOpen size={14} />
+                  <span>Prompts</span>
                 </button>
-              )}
+                {menu === "prompts" && (
+                  <div
+                    className="dropdown cyiper-prompts"
+                    role="menu"
+                    data-menu="prompts"
+                    onKeyDown={menuKeys}
+                  >
+                    <p className="dropdown-label">
+                      Try asking {assistant.name}
+                    </p>
+                    {suggestions.map((prompt) => (
+                      <button
+                        role="menuitem"
+                        type="button"
+                        key={prompt}
+                        onClick={() => choose(prompt)}
+                      >
+                        {prompt}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {voiceAvailable && (
+                  <button
+                    type="button"
+                    className={`icon-button ${voiceOpen ? "text-accent" : ""}`}
+                    aria-label="Start voice input"
+                    aria-expanded={voiceOpen}
+                    disabled={voiceOpen || busy}
+                    onClick={() => {
+                      setMenu(null);
+                      setVoiceOpen(true);
+                    }}
+                  >
+                    <Mic size={15} />
+                  </button>
+                )}
+              </div>
             </div>
             <div className="flex items-center gap-2">
-              <span className="cyiper-model">
-                <CyiperAvatar small />
-                Cyiper
-              </span>
+              {assistant.kind !== "administration" && (
+                <span className="cyiper-model">
+                  <AssistantAvatar assistant={assistant} small />
+                  {assistant.name}
+                </span>
+              )}
               {busy ? (
                 <button
                   type="button"

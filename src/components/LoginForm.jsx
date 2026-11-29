@@ -46,7 +46,7 @@ export default function LoginForm({ googleConfigured, mode = "student" }) {
   const reduced = useReducedMotion();
   const transition = { duration: reduced ? 0 : 0.18 };
   return (
-    <div className="login-form">
+    <div className={`login-form login-form-${mode}`}>
       <h1 className="text-3xl">
         {mode === "admin"
           ? challenge
